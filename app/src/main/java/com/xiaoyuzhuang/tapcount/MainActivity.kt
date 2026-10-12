@@ -81,10 +81,8 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent?.getBooleanExtra("open_settings", false) == true) {
-            page = 3
-            render()
-        }
+        page = if (intent?.getBooleanExtra("open_settings", false) == true) 3 else 0
+        render()
     }
 
     override fun onRequestPermissionsResult(

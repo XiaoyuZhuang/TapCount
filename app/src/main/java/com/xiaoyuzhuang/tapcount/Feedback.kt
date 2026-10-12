@@ -16,17 +16,16 @@ import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.widget.Toast
 
 object Feedback {
-    private const val SUCCESS = "tapcount_success_v3"
-    private const val BONUS = "tapcount_bonus_v1"
     private const val TOTAL = "tapcount_total_v1"
     private const val TOTAL_ID = 501
 
-    /** Both short and ongoing notifications open Settings directly. */
-    private fun settingsIntent(ctx: Context): PendingIntent {
+    /** The ongoing notification opens the home page, including an existing Activity. */
+    private fun homeIntent(ctx: Context): PendingIntent {
         val intent = Intent(ctx, MainActivity::class.java).apply {
-            putExtra("open_settings", true)
+            putExtra("open_home", true)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or
                 Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
@@ -59,7 +58,7 @@ object Feedback {
             .setContentTitle(ctx.getString(R.string.app_name))
             .setContentText(ctx.getString(R.string.persistent_count, count))
             .setOngoing(true).setOnlyAlertOnce(true)
-            .setContentIntent(settingsIntent(ctx))
+            .setContentIntent(homeIntent(ctx))
             .setCategory(Notification.CATEGORY_STATUS)
             .build()
         nm.notify(TOTAL_ID, n)
@@ -93,31 +92,15 @@ object Feedback {
             } catch (_: Exception) {}
         }
         try { refreshPersistent(ctx, result.project.count) } catch (_: Exception) {}
-        if (!canNotify(ctx)) return
         if (!rewarded && !UiPrefs.bool(ctx, "notification", true)) return
-        try {
-            val nm = ctx.getSystemService(NotificationManager::class.java)
-            val channelId = if (rewarded) BONUS else SUCCESS
-            nm.createNotificationChannel(NotificationChannel(channelId,
-                ctx.getString(if (rewarded) R.string.bonus_channel else R.string.count_notification_channel),
-                NotificationManager.IMPORTANCE_HIGH).apply {
-                setSound(null, null); enableVibration(false); setShowBadge(false)
-            })
-            val text = if (rewarded)
-                ctx.getString(R.string.bonus_notification, result.points, result.project.count)
-                else ctx.getString(R.string.count_added, result.project.count)
-            val notification = Notification.Builder(ctx, channelId)
-                .setSmallIcon(android.R.drawable.ic_input_add)
-                .setContentTitle(ctx.getString(if (rewarded) R.string.bonus_title else R.string.count_success))
-                .setContentText(text)
-                .setAutoCancel(true).setOngoing(false)
-                .setContentIntent(settingsIntent(ctx))
-                .setOnlyAlertOnce(false).setTimeoutAfter(if (rewarded) 6500L else 4500L)
-                .setPriority(Notification.PRIORITY_HIGH).build()
-            val prefs = ctx.getSharedPreferences("tapcount", Context.MODE_PRIVATE)
-            val id = prefs.getInt("notification_serial", 3000) + 1
-            prefs.edit().putInt("notification_serial", id).apply()
-            nm.notify(id, notification)
-        } catch (_: Exception) {}
+        // Use a system text toast so launcher and widget taps also get brief feedback,
+        // without posting a heads-up notification or requiring notification permission.
+        val text = if (rewarded)
+            ctx.getString(R.string.bonus_notification, result.points, result.project.count)
+        else ctx.getString(R.string.count_added, result.project.count)
+        Handler(Looper.getMainLooper()).post {
+            Toast.makeText(ctx.applicationContext, text,
+                if (rewarded) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
+        }
     }
 }

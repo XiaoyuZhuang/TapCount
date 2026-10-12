@@ -11,8 +11,8 @@ android {
         applicationId = "com.xiaoyuzhuang.tapcount"
         minSdk = 26
         targetSdk = 34
-        versionCode = 11
-        versionName = "0.3.7"
+        versionCode = 12
+        versionName = "0.3.8"
     }
     buildFeatures { buildConfig = true }
     compileOptions {

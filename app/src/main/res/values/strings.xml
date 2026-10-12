@@ -37,7 +37,7 @@
     <string name="feedback">Count feedback</string>
     <string name="vibration">Vibration</string>
     <string name="sound">Sound</string>
-    <string name="notification">Heads-up notification</string>
+    <string name="notification">Brief on-screen feedback</string>
     <string name="auto_reset">Start each day at zero</string>
     <string name="auto_reset_desc">Previous-day records are retained.</string>
     <string name="appearance">Appearance and language</string>
@@ -61,7 +61,7 @@
     <string name="open_releases">Open GitHub Releases</string>
     <string name="new_version">A new version is available. Opening the release page…</string>
     <string name="version_label">Installed version: %1$s</string>
-    <string name="count_added">Counted: %1$d</string>
+    <string name="count_added">+1 · Total: %1$d</string>
     <string name="default_folder">My life</string>
     <string name="default_project">Daily progress</string>
     <string name="invalid_number">Enter a valid non-negative whole number.</string>

@@ -5,7 +5,7 @@
     <string name="day_difference">比昨天</string>
     <string name="count_success">成功 +1</string>
     <string name="count_notification_channel">计数成功提示</string>
-    <string name="count_notification_channel_desc">每次计数成功后的短暂通知</string>
+    <string name="count_notification_channel_desc">每次计数成功后的短暂提示</string>
     <string name="home">首页</string>
     <string name="history">历史</string>
     <string name="projects">项目</string>
@@ -37,7 +37,7 @@
     <string name="feedback">计数反馈</string>
     <string name="vibration">震动反馈</string>
     <string name="sound">声音反馈</string>
-    <string name="notification">弹窗通知反馈</string>
+    <string name="notification">屏幕下方短提示</string>
     <string name="auto_reset">每天自动从零开始</string>
     <string name="auto_reset_desc">昨天的计数会完整保留。</string>
     <string name="appearance">外观与语言</string>
@@ -61,7 +61,7 @@
     <string name="open_releases">浏览器打开发布页</string>
     <string name="new_version">发现新版本，即将用浏览器打开发布页…</string>
     <string name="version_label">当前版本：%1$s</string>
-    <string name="count_added">已计数：%1$d</string>
+    <string name="count_added">+1 · 当前积分：%1$d</string>
     <string name="default_folder">个人成长</string>
     <string name="default_project">日常进步</string>
     <string name="invalid_number">请输入有效的非负整数。</string>
