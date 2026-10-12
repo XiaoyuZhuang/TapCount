@@ -77,7 +77,8 @@ object Feedback {
                 }
                 if (vibrator.hasVibrator()) {
                     val effect = if (rewarded)
-                        VibrationEffect.createWaveform(longArrayOf(0L, 90L, 100L, 100L), -1)
+                        // Two distinct pulses: vibrate 100 ms, pause 180 ms, vibrate 100 ms.
+                        VibrationEffect.createWaveform(longArrayOf(0L, 100L, 180L, 100L), -1)
                     else VibrationEffect.createOneShot(60L, VibrationEffect.DEFAULT_AMPLITUDE)
                     vibrator.vibrate(effect)
                 }
