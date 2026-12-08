@@ -33,12 +33,12 @@ class HourlyChart(
         val slot = (right - left) / scores.size
 
         p.strokeWidth = dp(1f)
-        p.color = if (dark) Color.rgb(45, 57, 77) else Color.rgb(232, 236, 245)
+        p.color = if (dark) Color.rgb(52, 68, 56) else Color.rgb(229, 234, 224)
         for (step in 1..3) {
             val y = bottom - (bottom - top) * step / 4f
             c.drawLine(left, y, right, y, p)
         }
-        p.color = if (dark) Color.rgb(68, 81, 103) else Color.rgb(220, 225, 236)
+        p.color = if (dark) Color.rgb(79, 99, 81) else Color.rgb(211, 220, 207)
         c.drawLine(left, bottom, right, bottom, p)
 
         for ((i, h) in scores.withIndex()) {
@@ -48,13 +48,13 @@ class HourlyChart(
             val barHeight = (bottom - top) * value.toFloat() / maximum
             val barTop = bottom - barHeight
 
-            p.color = if (dark) Color.rgb(139, 160, 226) else Color.rgb(125, 143, 222)
+            p.color = if (dark) Color.rgb(143, 178, 123) else Color.rgb(43, 91, 66)
             if (value > 0) {
                 c.drawRoundRect(x, barTop, x + barWidth, bottom,
                     dp(4f), dp(4f), p)
             }
 
-            p.color = if (dark) Color.rgb(224, 230, 244) else Color.rgb(57, 69, 94)
+            p.color = if (dark) Color.rgb(239, 244, 236) else Color.rgb(31, 43, 35)
             p.textAlign = Paint.Align.CENTER
             p.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             p.textSize = dp(10f)
@@ -67,7 +67,7 @@ class HourlyChart(
             c.drawText(countLabel, x + barWidth / 2f,
                 numberY.coerceAtLeast(dp(15f)), p)
 
-            p.color = if (dark) Color.rgb(155, 168, 190) else Color.rgb(116, 126, 146)
+            p.color = if (dark) Color.rgb(158, 174, 161) else Color.rgb(119, 132, 120)
             p.typeface = Typeface.DEFAULT
             p.textSize = dp(9f)
             c.drawText(h.hour.toString(), x + barWidth / 2f, bottom + dp(17f), p)

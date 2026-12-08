@@ -141,4 +141,15 @@
     <string name="clear_all_data">清除所有数据</string>
     <string name="clear_all_warning">确定将软件恢复初始化吗？全部项目、文件夹、历史记录、积分、随机奖励进度和软件设置都将永久删除。需要保留数据请先导出备份，此操作无法撤销。</string>
     <string name="all_data_deleted">所有数据已清除，软件已恢复初始设置。</string>
+
+    <string name="ui_current_project">当前项目</string>
+    <string name="ui_hero_hint">每一次完成，都是一点进步</string>
+    <string name="ui_total_accumulated">持续积累的每一分</string>
+    <string name="ui_period_total">区间累计</string>
+    <string name="ui_active_days">活跃天数</string>
+    <string name="ui_active_days_count">%1$d 天有记录</string>
+    <string name="ui_project_count">%1$d 个项目</string>
+    <string name="ui_project_library">项目库</string>
+    <string name="ui_activity_empty">完成一次小行动后，这里就会留下记录</string>
+    <string name="ui_settings_subtitle">把轻计调整成适合自己的样子</string>
 </resources>

@@ -23,7 +23,7 @@
         android:autoSizeStepGranularity="1sp"
         android:textSize="34sp"
         android:textStyle="bold"
-        android:textColor="#FFFFFFFF"/>
+        android:textColor="#D7F07D"/>
     <TextView
         android:id="@+id/tap_widget_plus"
         android:layout_width="wrap_content"
@@ -32,6 +32,6 @@
         android:includeFontPadding="false"
         android:textStyle="bold"
         android:textSize="11sp"
-        android:textColor="#DCE6FFFF"
+        android:textColor="#E5F0E2"
         android:gravity="center"/>
 </LinearLayout>

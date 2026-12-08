@@ -20,10 +20,10 @@ import android.widget.TextView
 object StyledDialogs {
     private fun dp(ctx: Context, value: Int) = (value * ctx.resources.displayMetrics.density).toInt()
     private fun dark(ctx: Context) = UiPrefs.dark(ctx)
-    private fun fg(ctx: Context) = if (dark(ctx)) Color.rgb(241, 244, 252) else Color.rgb(28, 35, 54)
-    private fun muted(ctx: Context) = if (dark(ctx)) Color.rgb(157, 170, 192) else Color.rgb(113, 123, 145)
-    private fun surface(ctx: Context) = if (dark(ctx)) Color.rgb(24, 33, 50) else Color.WHITE
-    private fun accent(ctx: Context) = if (dark(ctx)) Color.rgb(164, 181, 255) else Color.rgb(79, 96, 230)
+    private fun fg(ctx: Context) = if (dark(ctx)) Color.rgb(239, 244, 236) else Color.rgb(31, 43, 35)
+    private fun muted(ctx: Context) = if (dark(ctx)) Color.rgb(158, 174, 161) else Color.rgb(119, 132, 120)
+    private fun surface(ctx: Context) = if (dark(ctx)) Color.rgb(27, 37, 31) else Color.WHITE
+    private fun accent(ctx: Context) = if (dark(ctx)) Color.rgb(190, 220, 145) else Color.rgb(43, 91, 66)
     private fun shape(ctx: Context, color: Int, radius: Int) = GradientDrawable().apply {
         setColor(color); cornerRadius = dp(ctx, radius).toFloat()
     }
@@ -36,12 +36,12 @@ object StyledDialogs {
         val dialog = Dialog(ctx)
         val box = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(ctx, 22), dp(ctx, 21), dp(ctx, 22), dp(ctx, 20))
-            background = shape(ctx, surface(ctx), 24).apply {
-                setStroke(dp(ctx, 1), if (dark(ctx)) Color.rgb(47, 60, 83)
-                    else Color.rgb(231, 235, 244))
+            setPadding(dp(ctx, 23), dp(ctx, 22), dp(ctx, 23), dp(ctx, 21))
+            background = shape(ctx, surface(ctx), 26).apply {
+                setStroke(dp(ctx, 1), if (dark(ctx)) Color.rgb(48, 64, 52)
+                    else Color.rgb(228, 233, 222))
             }
-            elevation = dp(ctx, 8).toFloat()
+            elevation = dp(ctx, 10).toFloat()
         }
         box.addView(text(ctx, title, 19f, true),
             LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(ctx, 13) })
@@ -64,7 +64,7 @@ object StyledDialogs {
             minHeight = dp(ctx, 48)
             setPadding(dp(ctx, 15), dp(ctx, 12), dp(ctx, 15), dp(ctx, 12))
             background = shape(ctx, if (main) accent(ctx) else
-                if (dark(ctx)) Color.rgb(39, 51, 73) else Color.rgb(240, 243, 253), 14)
+                if (dark(ctx)) Color.rgb(37, 51, 42) else Color.rgb(237, 241, 232), 30)
             isClickable = true
             isFocusable = true
             setOnClickListener { click() }
@@ -98,8 +98,8 @@ object StyledDialogs {
             val item = text(ctx,label,15f)
             item.setPadding(dp(ctx,14),dp(ctx,13),dp(ctx,14),dp(ctx,13))
             item.minHeight = dp(ctx, 48)
-            item.background = shape(ctx,if (dark(ctx)) Color.rgb(36,48,69)
-                else Color.rgb(242,245,252),13)
+            item.background = shape(ctx,if (dark(ctx)) Color.rgb(37,51,42)
+                else Color.rgb(237,241,232),15)
             item.setOnClickListener { d.dismiss(); onPick(i) }
             root.addView(item, LinearLayout.LayoutParams(-1,-2)
                 .apply { bottomMargin = dp(ctx,7) })
@@ -116,8 +116,8 @@ object StyledDialogs {
             setTextColor(fg(ctx)); setHintTextColor(muted(ctx))
             minHeight = dp(ctx, 50)
             setPadding(dp(ctx,14),dp(ctx,12),dp(ctx,14),dp(ctx,12))
-            background = shape(ctx, if (dark(ctx)) Color.rgb(36,48,69)
-                else Color.rgb(242,245,252),13)
+            background = shape(ctx, if (dark(ctx)) Color.rgb(37,51,42)
+                else Color.rgb(237,241,232),15)
         }
         root.addView(entry,LinearLayout.LayoutParams(-1,-2))
         actions(ctx,d,root,ctx.getString(R.string.save)) {

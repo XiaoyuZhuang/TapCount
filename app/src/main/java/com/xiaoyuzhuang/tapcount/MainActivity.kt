@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.app.NotificationManager
 import android.app.AlertDialog
 import android.content.Context
+import android.content.res.ColorStateList
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -20,6 +21,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.HorizontalScrollView
 import android.widget.ScrollView
@@ -41,12 +43,17 @@ class MainActivity : Activity() {
     private var isDark = false
     private var pendingNotificationEntry = false
 
-    private val bg get() = if (isDark) Color.rgb(13, 18, 30) else Color.rgb(245, 247, 251)
-    private val surface get() = if (isDark) Color.rgb(24, 33, 50) else Color.WHITE
-    private val primary get() = if (isDark) Color.rgb(164, 181, 255) else Color.rgb(79, 96, 230)
-    private val fg get() = if (isDark) Color.rgb(241, 244, 252) else Color.rgb(28, 35, 54)
-    private val muted get() = if (isDark) Color.rgb(157, 170, 192) else Color.rgb(113, 123, 145)
-    private val subtle get() = if (isDark) Color.rgb(34, 45, 65) else Color.rgb(241, 244, 252)
+    // Warm paper + deep pine palette shared by all four screens.
+    private val bg get() = if (isDark) Color.rgb(15, 22, 18) else Color.rgb(245, 245, 238)
+    private val surface get() = if (isDark) Color.rgb(27, 37, 31) else Color.WHITE
+    private val primary get() = if (isDark) Color.rgb(190, 220, 145) else Color.rgb(43, 91, 66)
+    private val fg get() = if (isDark) Color.rgb(239, 244, 236) else Color.rgb(31, 43, 35)
+    private val muted get() = if (isDark) Color.rgb(158, 174, 161) else Color.rgb(119, 132, 120)
+    private val subtle get() = if (isDark) Color.rgb(37, 51, 42) else Color.rgb(237, 241, 232)
+    private val border get() = if (isDark) Color.rgb(48, 64, 52) else Color.rgb(228, 233, 222)
+    private val heroStart get() = Color.rgb(24, 54, 39)
+    private val heroEnd get() = Color.rgb(45, 91, 65)
+    private val lime get() = Color.rgb(215, 240, 125)
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(UiPrefs.localize(newBase))
@@ -127,32 +134,84 @@ class MainActivity : Activity() {
     private fun space(height: Int): View = View(this).apply {
         layoutParams = LinearLayout.LayoutParams(1, dp(height))
     }
+
+    private fun gradient(start: Int, end: Int, radius: Int): GradientDrawable =
+        GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(start, end)).apply {
+            cornerRadius = dp(radius).toFloat()
+        }
+
+    private fun pageHeading(title: String, subtitle: String) {
+        val block = column()
+        block.addView(txt(title, 28f, true, fg).apply {
+            includeFontPadding = false
+            letterSpacing = -0.025f
+        })
+        block.addView(txt(subtitle, 13f, false, muted).apply {
+            setPadding(0, dp(5), 0, 0)
+        })
+        body.addView(block, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(10)
+            bottomMargin = dp(18)
+        })
+    }
+
+    private fun badge(label: String, fill: Int = subtle, ink: Int = primary): TextView =
+        txt(label, 11f, true, ink).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            background = round(fill, 30)
+            includeFontPadding = false
+        }
+
+    private fun statTile(label: String, value: String, detail: String): LinearLayout =
+        column().apply {
+            setPadding(dp(15), dp(14), dp(15), dp(14))
+            background = round(subtle, 19)
+            addView(txt(label, 11f, true, muted))
+            addView(txt(value, 23f, true, fg).apply {
+                includeFontPadding = false
+                setPadding(0, dp(5), 0, dp(3))
+            })
+            addView(txt(detail, 11f, false, muted))
+        }
+
+    private fun sectionLabel(holder: LinearLayout, title: String, trailing: View? = null) {
+        val header = row()
+        header.addView(txt(title, 16f, true, fg),
+            LinearLayout.LayoutParams(0, -2, 1f))
+        if (trailing != null) header.addView(trailing)
+        holder.addView(header, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(12)
+        })
+    }
+
+    private fun divider(holder: LinearLayout, top: Int = 2, bottom: Int = 2) {
+        val line = View(this).apply { setBackgroundColor(border) }
+        holder.addView(line, LinearLayout.LayoutParams(-1, dp(1)).apply {
+            topMargin = dp(top)
+            bottomMargin = dp(bottom)
+        })
+    }
+
     private fun card(): LinearLayout = column().apply {
-        setPadding(dp(17), dp(16), dp(17), dp(16))
+        setPadding(dp(19), dp(18), dp(19), dp(18))
         background = GradientDrawable().apply {
             setColor(surface)
-            cornerRadius = dp(20).toFloat()
-            setStroke(dp(1), if (isDark) Color.rgb(43, 55, 77) else Color.rgb(231, 235, 244))
+            cornerRadius = dp(24).toFloat()
+            setStroke(dp(1), border)
         }
-        elevation = dp(1).toFloat()
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { bottomMargin = dp(12) }
+        ).apply { bottomMargin = dp(15) }
         body.addView(this)
     }
 
     private fun action(label: String, onClick: () -> Unit, emphasized: Boolean = false): TextView =
-        txt(label, 13f, true, if (emphasized) Color.WHITE else primary).apply {
+        txt(label, 12f, true, if (emphasized) Color.WHITE else primary).apply {
             gravity = Gravity.CENTER
-            minHeight = dp(44)
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-            background = GradientDrawable().apply {
-                setColor(if (emphasized) primary else subtle)
-                cornerRadius = dp(14).toFloat()
-                if (!emphasized) setStroke(dp(1),
-                    if (isDark) Color.rgb(54, 68, 94) else Color.rgb(226, 231, 245))
-            }
-            if (emphasized) elevation = dp(1).toFloat()
+            minHeight = dp(42)
+            setPadding(dp(14), dp(9), dp(14), dp(9))
+            background = round(if (emphasized) primary else subtle, 30)
             isClickable = true
             isFocusable = true
             setOnClickListener { onClick() }
@@ -165,58 +224,60 @@ class MainActivity : Activity() {
     }
 
     private fun line(holder: LinearLayout, title: String, value: String, clickable: (() -> Unit)? = null) {
-        val r = row()
-        r.setPadding(dp(10), dp(8), dp(8), dp(8))
-        r.minimumHeight = dp(46)
-        val label = txt(title, 14f, false, fg)
-        r.addView(label, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        r.addView(txt(value, 13f, true, muted))
+        val r = row().apply {
+            setPadding(dp(5), dp(12), dp(5), dp(12))
+            minimumHeight = dp(50)
+        }
+        r.addView(txt(title, 14f, false, fg),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        if (value.isNotBlank()) r.addView(badge(value, subtle, primary))
         if (clickable != null) {
-            r.background = round(subtle, 12)
+            r.addView(txt("›", 22f, false, muted).apply {
+                gravity = Gravity.CENTER
+                setPadding(dp(8), 0, 0, 0)
+            })
             r.isClickable = true
             r.isFocusable = true
-            r.addView(txt("›", 21f, false, muted).apply { gravity = Gravity.CENTER },
-                LinearLayout.LayoutParams(dp(22), ViewGroup.LayoutParams.WRAP_CONTENT))
             r.setOnClickListener { clickable() }
         }
         holder.addView(r)
+        divider(holder, 0, 0)
     }
 
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
 
+
     private fun render() {
         isDark = UiPrefs.dark(this)
         val tabs = intArrayOf(R.string.home, R.string.history, R.string.projects, R.string.settings)
-        val icons = arrayOf("⌂", "◷", "▦", "⚙")
         val outer = column().apply { setBackgroundColor(bg) }
 
         val header = row().apply {
-            setPadding(dp(20), dp(15), dp(20), dp(12))
+            setPadding(dp(20), dp(15), dp(20), dp(13))
         }
-        val mark = txt("T", 19f, true, Color.WHITE).apply {
+        val mark = txt(getString(R.string.app_name).take(1), 17f, true, Color.WHITE).apply {
             gravity = Gravity.CENTER
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(primary, if (isDark) Color.rgb(103, 125, 220) else Color.rgb(111, 130, 247))
-            ).apply { cornerRadius = dp(15).toFloat() }
-            elevation = dp(2).toFloat()
+            includeFontPadding = false
+            background = round(primary, 15)
         }
-        header.addView(mark, LinearLayout.LayoutParams(dp(44), dp(44)))
+        header.addView(mark, LinearLayout.LayoutParams(dp(43), dp(43)))
 
-        val heading = column().apply { setPadding(dp(12), 0, 0, 0) }
-        heading.addView(txt(getString(R.string.app_name), 20f, true))
-        heading.addView(txt(getString(tabs[page]), 12f, false, muted))
-        header.addView(heading, LinearLayout.LayoutParams(0,
-            ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val brand = column().apply { setPadding(dp(11), 0, 0, 0) }
+        brand.addView(txt(getString(R.string.app_name), 18f, true, fg))
+        brand.addView(txt(getString(R.string.slogan), 11f, false, muted))
+        header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
 
-        val projectChip = txt(store.activeProject().name, 12f, true, primary).apply {
-            setPadding(dp(11), dp(8), dp(11), dp(8))
-            background = round(subtle, 14)
+        val activeProject = txt(store.activeProject().name + "  ›", 12f, true, primary).apply {
+            setPadding(dp(12), dp(9), dp(12), dp(9))
+            background = round(surface, 30)
             maxLines = 1
-            maxWidth = dp(136)
+            maxWidth = dp(145)
             ellipsize = android.text.TextUtils.TruncateAt.END
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { page = 2; render() }
         }
-        header.addView(projectChip)
+        header.addView(activeProject)
         outer.addView(header)
 
         val scroll = ScrollView(this).apply {
@@ -225,47 +286,36 @@ class MainActivity : Activity() {
             overScrollMode = View.OVER_SCROLL_NEVER
         }
         body = column().apply {
-            setPadding(dp(16), dp(5), dp(16), dp(14))
+            setPadding(dp(18), dp(4), dp(18), dp(22))
         }
         scroll.addView(body)
-        outer.addView(scroll, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        outer.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
         val nav = row().apply {
-            setPadding(dp(7), dp(7), dp(7), dp(7))
-            background = round(surface, 22)
-            elevation = dp(7).toFloat()
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+            background = round(surface, 25)
+            elevation = dp(8).toFloat()
         }
         tabs.forEachIndexed { index, stringId ->
             val selected = index == page
-            val tab = column().apply {
+            val item = txt(getString(stringId), 12f, selected,
+                if (selected) Color.WHITE else muted).apply {
                 gravity = Gravity.CENTER
-                setPadding(0, dp(5), 0, dp(5))
-                background = round(if (selected) subtle else surface, 15)
+                textAlignment = View.TEXT_ALIGNMENT_CENTER
+                minHeight = dp(46)
+                background = round(if (selected) primary else surface, 19)
                 isClickable = true
                 isFocusable = true
                 setOnClickListener { page = index; render() }
             }
-            tab.addView(txt(icons[index], 19f, selected,
-                if (selected) primary else muted).apply {
-                gravity = Gravity.CENTER
-                textAlignment = View.TEXT_ALIGNMENT_CENTER
-            })
-            tab.addView(txt(getString(stringId), 11f, selected,
-                if (selected) primary else muted).apply {
-                gravity = Gravity.CENTER
-                textAlignment = View.TEXT_ALIGNMENT_CENTER
-            })
-            nav.addView(tab, LinearLayout.LayoutParams(0, dp(56), 1f).apply {
+            nav.addView(item, LinearLayout.LayoutParams(0, -2, 1f).apply {
                 leftMargin = dp(3)
                 rightMargin = dp(3)
             })
         }
-        outer.addView(nav, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply {
-            leftMargin = dp(14)
-            rightMargin = dp(14)
+        outer.addView(nav, LinearLayout.LayoutParams(-1, -2).apply {
+            leftMargin = dp(16)
+            rightMargin = dp(16)
             topMargin = dp(5)
             bottomMargin = dp(10)
         })
@@ -287,81 +337,149 @@ class MainActivity : Activity() {
         }
     }
 
+
     private fun showHome() {
         val project = store.activeProject()
-        val date = LocalDate.now().toString()
+        val todayDate = LocalDate.now()
+        val date = todayDate.toString()
         val hourly = store.hourly(project.id, date)
+        val todayCount = store.dailyCount(project.id, date)
+        val yesterday = store.dailyCount(project.id, todayDate.minusDays(1).toString())
+        val difference = todayCount - yesterday
+        val total = store.total(project.id)
 
-        // The daily hourly-points chart stays at the top, with compact feedback.
-        val scores = store.recent(project.id, 2)
-        val yesterday = scores.first().count
-        val today = scores.last().count
-        val difference = today - yesterday
+        pageHeading(getString(R.string.home), getString(R.string.slogan))
+
+        val heroFrame = FrameLayout(this).apply {
+            background = gradient(heroStart, heroEnd, 28)
+            clipToOutline = true
+        }
+        val orbit = View(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.argb(25, 215, 240, 125))
+            }
+        }
+        heroFrame.addView(orbit, FrameLayout.LayoutParams(dp(190), dp(190),
+            Gravity.END or Gravity.TOP).apply {
+            rightMargin = dp(-58)
+            topMargin = dp(-70)
+        })
+        val ring = View(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.TRANSPARENT)
+                setStroke(dp(1), Color.argb(55, 215, 240, 125))
+            }
+        }
+        heroFrame.addView(ring, FrameLayout.LayoutParams(dp(138), dp(138),
+            Gravity.END or Gravity.BOTTOM).apply {
+            rightMargin = dp(18)
+            bottomMargin = dp(-48)
+        })
+
+        val hero = column().apply { setPadding(dp(23), dp(22), dp(23), dp(21)) }
+        val heroTop = row()
+        heroTop.addView(txt(getString(R.string.current_count).uppercase(), 11f, true,
+            Color.rgb(203, 220, 202)), LinearLayout.LayoutParams(0, -2, 1f))
+        heroTop.addView(badge(todayDate.format(DateTimeFormatter.ofPattern("yyyy.MM.dd")),
+            Color.argb(35, 255, 255, 255), Color.WHITE))
+        hero.addView(heroTop)
+        hero.addView(txt(project.count.toString(), 58f, true, Color.WHITE).apply {
+            includeFontPadding = false
+            letterSpacing = -0.045f
+            setPadding(0, dp(13), 0, dp(1))
+            maxLines = 1
+        })
+        hero.addView(txt(project.name, 14f, true, Color.rgb(220, 232, 216)))
+        val heroBottom = row().apply { setPadding(0, dp(20), 0, 0) }
+        val hint = column()
+        hint.addView(txt(getString(R.string.ui_current_project), 11f, false,
+            Color.rgb(185, 207, 186)))
+        hint.addView(txt(getString(R.string.ui_hero_hint), 12f, true,
+            Color.WHITE).apply { setPadding(0, dp(3), 0, 0) })
+        heroBottom.addView(hint, LinearLayout.LayoutParams(0, -2, 1f))
+        val edit = txt(getString(R.string.edit_count), 12f, true,
+            Color.rgb(34, 58, 40)).apply {
+            gravity = Gravity.CENTER
+            minHeight = dp(40)
+            setPadding(dp(15), dp(9), dp(15), dp(9))
+            background = round(lime, 30)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { editMenu() }
+        }
+        heroBottom.addView(edit)
+        hero.addView(heroBottom)
+        heroFrame.addView(hero, FrameLayout.LayoutParams(-1, -2))
+        body.addView(heroFrame, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(15)
+        })
+
+        val stats = row()
+        stats.addView(statTile(getString(R.string.today), todayCount.toString(),
+            getString(R.string.compared_yesterday, difference)),
+            LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(7) })
+        stats.addView(statTile(getString(R.string.all_time),
+            java.text.NumberFormat.getIntegerInstance().format(total),
+            getString(R.string.ui_total_accumulated)),
+            LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(7) })
+        body.addView(stats, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(15)
+        })
+
         val chart = card()
-        chart.addView(txt(getString(R.string.today_hour_points), 16f, true))
-        val compare = row().apply { setPadding(0,dp(9),0,dp(9)) }
-        fun summaryCell(label: String, value: String, highlighted: Boolean): LinearLayout {
-            return column().apply {
-                val backgroundColor = if (isDark) Color.rgb(35, 47, 68)
-                    else Color.rgb(241, 244, 252)
-                background=round(backgroundColor,13)
-                setPadding(dp(11),dp(9),dp(11),dp(9))
-                addView(txt(label,11f,false,muted))
-                addView(txt(value,18f,true,if (highlighted) primary else fg))
-            }
-        }
-        val summary = listOf(
-            getString(R.string.today) to today.toString(),
-            getString(R.string.yesterday) to yesterday.toString(),
-            getString(R.string.day_difference) to
-                ((if (difference>=0) "+" else "") + difference)
-        )
-        summary.forEachIndexed { i, pair ->
-            compare.addView(summaryCell(pair.first,pair.second,i==2),
-                LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f)
-                    .apply { if (i<2) rightMargin=dp(6) })
-        }
-        chart.addView(compare)
+        sectionLabel(chart, getString(R.string.today_hour_points), badge("24H", subtle, primary))
         if (hourly.isEmpty()) {
-            chart.addView(txt(getString(R.string.today_no_events),13f,false,muted),
-                LinearLayout.LayoutParams(-1,-2).apply {
-                    topMargin=dp(8); bottomMargin=dp(8)
-                })
-        } else {
-            // A long active day can include up to 24 hours. Maintain readable
-            // numbers rather than squeezing all labels into tiny columns.
-            val scroller=HorizontalScrollView(this).apply {
-                isFillViewport=true
-                isHorizontalScrollBarEnabled=hourly.size>9
+            val empty = column().apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(18), 0, dp(18))
             }
-            scroller.addView(HourlyChart(this,hourly,isDark,true),
-                android.widget.FrameLayout.LayoutParams(
-                    dp((hourly.size*38).coerceAtLeast(275)),dp(146)))
+            empty.addView(txt("—", 28f, true, muted).apply { gravity = Gravity.CENTER })
+            empty.addView(txt(getString(R.string.ui_activity_empty), 12f, false, muted).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(5), 0, 0)
+            })
+            chart.addView(empty)
+        } else {
+            val scroller = HorizontalScrollView(this).apply {
+                isFillViewport = true
+                isHorizontalScrollBarEnabled = hourly.size > 9
+                overScrollMode = View.OVER_SCROLL_NEVER
+            }
+            scroller.addView(HourlyChart(this, hourly, isDark, true),
+                FrameLayout.LayoutParams(dp((hourly.size * 39).coerceAtLeast(280)), dp(154)))
             chart.addView(scroller)
         }
 
+        val events = store.events(project.id, date)
         val logCard = card()
         val logTitle = row()
         logTitle.addView(txt(getString(R.string.today_activity), 16f, true),
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val editButton = action(getString(R.string.edit_count), { editMenu() })
-        logTitle.addView(editButton)
-        val deleteButton = action(getString(R.string.delete_today), {
+            LinearLayout.LayoutParams(0, -2, 1f))
+        logTitle.addView(action(getString(R.string.edit_count), { editMenu() }))
+        logTitle.addView(action(getString(R.string.delete_today), {
             StyledDialogs.confirm(this, getString(R.string.delete_today),
                 getString(R.string.delete_today_warning)) { clearTodayData() }
+        }), LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(7) })
+        logCard.addView(logTitle, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(8)
         })
-        logTitle.addView(deleteButton,
-            LinearLayout.LayoutParams(-2, ViewGroup.LayoutParams.WRAP_CONTENT)
-                .apply { marginStart = dp(7) })
-        logCard.addView(logTitle)
 
-        val events = store.events(project.id, date)
         if (events.isEmpty()) {
-            logCard.addView(txt(getString(R.string.today_no_events), 13f, false, muted),
-                LinearLayout.LayoutParams(-1,-2).apply { topMargin=dp(11); bottomMargin=dp(7) })
+            val empty = column().apply {
+                gravity = Gravity.CENTER
+                setPadding(dp(8), dp(22), dp(8), dp(22))
+            }
+            empty.addView(txt("✦", 24f, true, primary).apply { gravity = Gravity.CENTER })
+            empty.addView(txt(getString(R.string.ui_activity_empty), 13f, false, muted).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(7), 0, 0)
+            })
+            logCard.addView(empty)
         } else {
-            val fmt = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault())
-            events.forEach { event ->
+            val fmt = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+            events.forEachIndexed { index, event ->
                 val isBonus = event.kind == "bonus"
                 val label = when (event.kind) {
                     "tap" -> getString(R.string.hour_log_tap)
@@ -370,94 +488,178 @@ class MainActivity : Activity() {
                     "set" -> getString(R.string.hour_log_set)
                     else -> getString(R.string.hour_log_reset)
                 }
-                val record = row().apply {
-                    setPadding(dp(6),dp(8),dp(6),dp(8))
-                    background = round(if (isBonus)
-                        (if (isDark) Color.rgb(43, 57, 82) else Color.rgb(235, 239, 255))
-                        else subtle, 12)
+                val record = row().apply { setPadding(0, dp(10), 0, dp(10)) }
+                val marker = View(this).apply {
+                    background = round(if (isBonus) lime else primary, 20)
                 }
-                val whenText = txt(fmt.format(java.util.Date(event.at)), 12f, false, muted)
-                record.addView(whenText, LinearLayout.LayoutParams(dp(75),
-                    ViewGroup.LayoutParams.WRAP_CONTENT))
+                record.addView(marker, LinearLayout.LayoutParams(dp(8), dp(8)).apply {
+                    marginEnd = dp(12)
+                })
+                val details = column()
+                details.addView(txt(label, 13f, true, if (isBonus) primary else fg))
+                details.addView(txt(fmt.format(java.util.Date(event.at)) + "  ·  " +
+                    getString(R.string.log_total, event.after), 11f, false, muted).apply {
+                    setPadding(0, dp(3), 0, 0)
+                })
+                record.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
                 val deltaText = (if (event.delta >= 0) "+" else "") + event.delta
-                val description = "$label  $deltaText → ${event.after}"
-                record.addView(txt(description, 13f, isBonus, if (isBonus) primary else fg),
-                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                record.addView(badge(deltaText,
+                    if (isBonus) Color.rgb(239, 246, 218) else subtle,
+                    if (isBonus) Color.rgb(70, 105, 44) else primary))
                 logCard.addView(record)
-                val separator = View(this).apply {
-                    setBackgroundColor(if (isDark) Color.rgb(51,60,76)
-                        else Color.rgb(234,238,246))
-                }
-                logCard.addView(separator, LinearLayout.LayoutParams(-1,dp(1)))
+                if (index != events.lastIndex) divider(logCard, 0, 0)
             }
         }
     }
+
 
     private fun showHistory() {
         val project = store.activeProject()
         val records = store.dayWindow(project.id, historyEnd, days)
         val first = records.first().day
         val last = records.last().day
+        val periodTotal = records.sumOf { it.count.toLong() }
+        val activeDays = records.count { it.count > 0 }
+        val maxCount = records.maxOfOrNull { it.count }?.coerceAtLeast(1) ?: 1
+
+        pageHeading(getString(R.string.history), getString(R.string.daily_history))
+
+        val summary = FrameLayout(this).apply {
+            background = gradient(heroStart, heroEnd, 26)
+            clipToOutline = true
+        }
+        val summaryOrbit = View(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.argb(24, 215, 240, 125))
+            }
+        }
+        summary.addView(summaryOrbit, FrameLayout.LayoutParams(dp(150), dp(150),
+            Gravity.END or Gravity.TOP).apply { rightMargin = dp(-48); topMargin = dp(-58) })
+        val summaryContent = row().apply { setPadding(dp(21), dp(19), dp(21), dp(19)) }
+        val totalBlock = column()
+        totalBlock.addView(txt(getString(R.string.ui_period_total), 11f, true,
+            Color.rgb(193, 216, 192)))
+        totalBlock.addView(txt(java.text.NumberFormat.getIntegerInstance().format(periodTotal),
+            34f, true, Color.WHITE).apply {
+            includeFontPadding = false
+            setPadding(0, dp(7), 0, dp(3))
+        })
+        totalBlock.addView(txt(getString(R.string.history_date_range, first, last), 11f,
+            false, Color.rgb(205, 222, 204)))
+        summaryContent.addView(totalBlock, LinearLayout.LayoutParams(0, -2, 1f))
+        val activeBlock = column().apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = round(Color.argb(35, 255, 255, 255), 18)
+        }
+        activeBlock.addView(txt(activeDays.toString(), 25f, true, lime).apply {
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+        })
+        activeBlock.addView(txt(getString(R.string.ui_active_days), 10f, true,
+            Color.rgb(214, 228, 208)).apply { gravity = Gravity.CENTER })
+        summaryContent.addView(activeBlock)
+        summary.addView(summaryContent, FrameLayout.LayoutParams(-1, -2))
+        body.addView(summary, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(15)
+        })
 
         val selectorCard = card()
-        val periodSelector = row().apply { setPadding(0,dp(3),0,dp(7)) }
-        val seven = action(getString(R.string.recent_7), { days=7; render() }, days==7)
-        val thirty = action(getString(R.string.recent_30), { days=30; render() }, days==30)
-        periodSelector.addView(seven, LinearLayout.LayoutParams(0,-2,1f)
-            .apply { rightMargin=dp(7) })
-        periodSelector.addView(thirty, LinearLayout.LayoutParams(0,-2,1f))
-        selectorCard.addView(periodSelector)
-        val range = txt(getString(R.string.history_date_range,first,last), 13f, false, muted)
-        range.gravity=Gravity.CENTER
-        selectorCard.addView(range)
-
-        val navigation=row().apply { setPadding(0,dp(6),0,dp(5)) }
-        val prev=action("‹ "+getString(R.string.history_before), {
-            historyEnd=historyEnd.minusDays(days.toLong()); render()
+        val periodSelector = row()
+        periodSelector.addView(action(getString(R.string.recent_7), {
+            days = 7
+            render()
+        }, days == 7), LinearLayout.LayoutParams(0, -2, 1f).apply {
+            rightMargin = dp(6)
         })
-        val jump=action(getString(R.string.history_jump), {
+        periodSelector.addView(action(getString(R.string.recent_30), {
+            days = 30
+            render()
+        }, days == 30), LinearLayout.LayoutParams(0, -2, 1f).apply {
+            leftMargin = dp(6)
+        })
+        selectorCard.addView(periodSelector)
+        val navigation = row().apply { setPadding(0, dp(12), 0, 0) }
+        navigation.addView(action("‹ " + getString(R.string.history_before), {
+            historyEnd = historyEnd.minusDays(days.toLong())
+            render()
+        }), LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(5) })
+        navigation.addView(action(getString(R.string.history_jump), {
             StyledDialogs.input(this, getString(R.string.history_date_format),
                 historyEnd.toString()) { typed ->
-                val selected=try { LocalDate.parse(typed,DateTimeFormatter.ISO_LOCAL_DATE) }
+                val selected = try { LocalDate.parse(typed, DateTimeFormatter.ISO_LOCAL_DATE) }
                     catch (_: Exception) { null }
                 if (selected == null || selected.isAfter(LocalDate.now())) {
-                    toast(getString(R.string.history_bad_date)); false
-                } else { historyEnd=selected; render(); true }
+                    toast(getString(R.string.history_bad_date))
+                    false
+                } else {
+                    historyEnd = selected
+                    render()
+                    true
+                }
             }
+        }, true), LinearLayout.LayoutParams(0, -2, 1.15f).apply {
+            leftMargin = dp(3)
+            rightMargin = dp(3)
         })
-        val next=action(getString(R.string.history_after)+" ›", {
-            historyEnd=historyEnd.plusDays(days.toLong()).coerceAtMost(LocalDate.now())
+        val next = action(getString(R.string.history_after) + " ›", {
+            historyEnd = historyEnd.plusDays(days.toLong()).coerceAtMost(LocalDate.now())
             render()
         })
-        next.isEnabled=historyEnd.isBefore(LocalDate.now())
-        next.alpha=if (next.isEnabled) 1f else 0.4f
-        navigation.addView(prev,LinearLayout.LayoutParams(0,-2,1f)
-            .apply { rightMargin=dp(6) })
-        navigation.addView(jump,LinearLayout.LayoutParams(0,-2,1.1f)
-            .apply { rightMargin=dp(6) })
-        navigation.addView(next,LinearLayout.LayoutParams(0,-2,1f))
+        next.isEnabled = historyEnd.isBefore(LocalDate.now())
+        next.alpha = if (next.isEnabled) 1f else 0.35f
+        navigation.addView(next, LinearLayout.LayoutParams(0, -2, 1f).apply {
+            leftMargin = dp(5)
+        })
         selectorCard.addView(navigation)
-        selectorCard.addView(BarChart(this,records,isDark))
+        body.addView(selectorCard)
 
-        val listCard=card()
-        listCard.addView(txt(getString(R.string.daily_history),16f,true))
-        for (pair in records.reversed().chunked(2)) {
-            val r=row().apply { setPadding(0,dp(2),0,dp(2)) }
-            for ((index,record) in pair.withIndex()) {
-                val item=row().apply {
-                    setPadding(dp(11),dp(10),dp(11),dp(10))
-                    background=round(subtle,12)
-                }
-                item.addView(txt(record.day,11f,false,muted),
-                    LinearLayout.LayoutParams(0,-2,1f))
-                item.addView(txt(record.count.toString(),14f,true))
-                item.setOnClickListener { showDayDetails(project.id,record.day) }
-                r.addView(item,LinearLayout.LayoutParams(0,-2,1f)
-                    .apply { if(index==0) rightMargin=dp(8) })
+        val chartCard = card()
+        sectionLabel(chartCard, getString(R.string.day_chart),
+            badge(getString(R.string.history_date_range, first, last), subtle, primary))
+        chartCard.addView(BarChart(this, records, isDark))
+        body.addView(chartCard)
+
+        val listCard = card()
+        sectionLabel(listCard, getString(R.string.daily_history),
+            badge(getString(R.string.ui_active_days_count, activeDays), subtle, primary))
+        records.reversed().forEachIndexed { index, record ->
+            val item = row().apply {
+                setPadding(dp(2), dp(11), dp(2), dp(11))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { showDayDetails(project.id, record.day) }
             }
-            if (pair.size==1) r.addView(View(this),
-                LinearLayout.LayoutParams(0,dp(1),1f))
-            listCard.addView(r)
+            val day = LocalDate.parse(record.day)
+            val dateBlock = column()
+            dateBlock.addView(txt(day.format(DateTimeFormatter.ofPattern("MM.dd")),
+                14f, true, fg))
+            dateBlock.addView(txt(day.dayOfWeek.getDisplayName(
+                java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()),
+                10f, false, muted).apply { setPadding(0, dp(3), 0, 0) })
+            item.addView(dateBlock, LinearLayout.LayoutParams(0, -2, 1f))
+
+            val track = FrameLayout(this)
+            track.addView(View(this).apply { background = round(subtle, 8) },
+                FrameLayout.LayoutParams(dp(66), dp(6), Gravity.CENTER_VERTICAL))
+            val fillWidth = (66f * record.count.toFloat() / maxCount).toInt().coerceAtLeast(
+                if (record.count > 0) 4 else 0)
+            if (fillWidth > 0) {
+                track.addView(View(this).apply { background = round(primary, 8) },
+                    FrameLayout.LayoutParams(dp(fillWidth), dp(6), Gravity.CENTER_VERTICAL))
+            }
+            item.addView(track, LinearLayout.LayoutParams(dp(66), dp(16)).apply {
+                marginEnd = dp(14)
+            })
+            item.addView(txt(record.count.toString(), 16f, true, fg).apply {
+                gravity = Gravity.CENTER
+            })
+            item.addView(txt("›", 20f, false, muted).apply {
+                setPadding(dp(10), 0, 0, 0)
+            })
+            listCard.addView(item)
+            if (index != records.size - 1) divider(listCard, 0, 0)
         }
     }
 
@@ -488,46 +690,117 @@ class MainActivity : Activity() {
         }
     }
 
+
     private fun showProjects() {
-        val p = store.activeProject()
-        val note = card()
-        note.addView(txt(getString(R.string.tap_to_activate), 13f, false, muted))
-        addAction(note, getString(R.string.new_folder)) {
-            askName(getString(R.string.folder_name)) { name ->
-                store.addFolder(name); render()
-            }
+        val active = store.activeProject()
+        val allProjects = store.projects()
+        val folders = store.folders()
+
+        pageHeading(getString(R.string.projects), getString(R.string.tap_to_activate))
+
+        val activeHero = FrameLayout(this).apply {
+            background = gradient(heroStart, heroEnd, 26)
+            clipToOutline = true
         }
-        for (folder in store.folders()) {
-            val c = card()
-            c.addView(txt("▣  " + folder.name, 17f, true))
-            store.projects().filter { it.folderId == folder.id }.forEach { project ->
-                val isActive = project.id == p.id
-                val label = project.name + (if (isActive) "  ✓" else "")
-                val item = row().apply { setPadding(0, dp(12), 0, dp(12)) }
-                item.addView(txt(label, 15f, isActive, if (isActive) primary else fg),
-                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                item.addView(txt(project.count.toString(), 14f, true, muted))
-                item.setOnClickListener {
-                    store.setActive(project.id)
-                    Shortcuts.refresh(applicationContext, store.activeProject().count)
-                    Feedback.refreshPersistent(applicationContext, store.activeProject().count)
-                    page = 0; render()
-                }
-                item.setOnLongClickListener {
-                    askName(getString(R.string.rename), project.name) { name ->
-                        store.renameProject(project.id, name); render()
-                    }
-                    true
-                }
-                c.addView(item)
+        val content = column().apply { setPadding(dp(21), dp(19), dp(21), dp(19)) }
+        content.addView(badge(getString(R.string.ui_current_project),
+            Color.argb(35, 255, 255, 255), lime))
+        content.addView(txt(active.name, 23f, true, Color.WHITE).apply {
+            setPadding(0, dp(12), 0, dp(5))
+        })
+        val currentRow = row()
+        currentRow.addView(txt(active.count.toString(), 32f, true, lime).apply {
+            includeFontPadding = false
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        currentRow.addView(txt(getString(R.string.current_count), 11f, false,
+            Color.rgb(206, 224, 205)))
+        content.addView(currentRow)
+        activeHero.addView(content, FrameLayout.LayoutParams(-1, -2))
+        body.addView(activeHero, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(16)
+        })
+
+        val folderAction = row()
+        folderAction.addView(txt(getString(R.string.ui_project_library), 16f, true, fg),
+            LinearLayout.LayoutParams(0, -2, 1f))
+        folderAction.addView(action("+ " + getString(R.string.new_folder), {
+            askName(getString(R.string.folder_name)) { name ->
+                store.addFolder(name)
+                render()
             }
-            addAction(c, getString(R.string.new_project)) {
+        }, true))
+        body.addView(folderAction, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(13)
+        })
+
+        folders.forEach { folder ->
+            val projectsInFolder = allProjects.filter { it.folderId == folder.id }
+            val group = card()
+            val titleRow = row()
+            titleRow.addView(txt(folder.name, 17f, true, fg),
+                LinearLayout.LayoutParams(0, -2, 1f))
+            titleRow.addView(badge(getString(R.string.ui_project_count, projectsInFolder.size),
+                subtle, muted))
+            group.addView(titleRow, LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(10)
+            })
+
+            projectsInFolder.forEachIndexed { index, project ->
+                val isActive = project.id == active.id
+                val item = row().apply {
+                    setPadding(dp(11), dp(11), dp(11), dp(11))
+                    background = round(if (isActive) subtle else surface, 17)
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener {
+                        store.setActive(project.id)
+                        Shortcuts.refresh(applicationContext, store.activeProject().count)
+                        Feedback.refreshPersistent(applicationContext, store.activeProject().count)
+                        page = 0
+                        render()
+                    }
+                    setOnLongClickListener {
+                        askName(getString(R.string.rename), project.name) { name ->
+                            store.renameProject(project.id, name)
+                            render()
+                        }
+                        true
+                    }
+                }
+                val initial = txt(project.name.take(1), 15f, true,
+                    if (isActive) Color.WHITE else primary).apply {
+                    gravity = Gravity.CENTER
+                    background = round(if (isActive) primary else subtle, 13)
+                }
+                item.addView(initial, LinearLayout.LayoutParams(dp(40), dp(40)).apply {
+                    marginEnd = dp(11)
+                })
+                val info = column()
+                info.addView(txt(project.name, 14f, true, fg))
+                info.addView(txt(if (isActive) getString(R.string.ui_current_project)
+                    else getString(R.string.tap_to_activate), 10f, false, muted).apply {
+                    setPadding(0, dp(3), 0, 0)
+                })
+                item.addView(info, LinearLayout.LayoutParams(0, -2, 1f))
+                item.addView(txt(project.count.toString(), 18f, true,
+                    if (isActive) primary else fg))
+                if (isActive) {
+                    item.addView(txt("✓", 14f, true, primary).apply {
+                        setPadding(dp(9), 0, dp(1), 0)
+                    })
+                }
+                group.addView(item)
+                if (index != projectsInFolder.lastIndex) divider(group, 5, 5)
+            }
+
+            addAction(group, "+ " + getString(R.string.new_project)) {
                 askName(getString(R.string.project_name)) { name ->
                     val id = store.addProject(name, folder.id)
                     store.setActive(id)
                     Shortcuts.refresh(applicationContext, 0)
                     Feedback.refreshPersistent(applicationContext, 0)
-                    page = 0; render()
+                    page = 0
+                    render()
                 }
             }
         }
@@ -617,21 +890,31 @@ class MainActivity : Activity() {
         } catch (e: Exception) { toast(e.message ?: getString(R.string.invalid_number)) }
     }
 
+
     private fun switchLine(parent: LinearLayout, title: String, checked: Boolean,
                            onToggle: (Boolean) -> Unit) {
         val r = row().apply {
-            setPadding(dp(10), dp(8), dp(8), dp(8))
-            minimumHeight = dp(48)
-            background = round(subtle, 12)
+            setPadding(dp(5), dp(10), dp(2), dp(10))
+            minimumHeight = dp(52)
         }
         r.addView(txt(title, 14f, false, fg),
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+        val thumbColors = intArrayOf(primary, if (isDark) Color.rgb(101, 119, 104)
+            else Color.rgb(213, 220, 210))
+        val trackColors = intArrayOf(
+            if (isDark) Color.rgb(104, 137, 94) else Color.rgb(195, 220, 161),
+            if (isDark) Color.rgb(62, 76, 65) else Color.rgb(224, 229, 220)
+        )
         val sw = Switch(this).apply {
             isChecked = checked
+            thumbTintList = ColorStateList(states, thumbColors)
+            trackTintList = ColorStateList(states, trackColors)
             setOnCheckedChangeListener { _, enabled -> onToggle(enabled) }
         }
         r.addView(sw)
         parent.addView(r)
+        divider(parent, 0, 0)
     }
 
     private fun notificationAvailable(): Boolean {
@@ -680,6 +963,7 @@ class MainActivity : Activity() {
     }
 
     private fun showSettings() {
+        pageHeading(getString(R.string.settings), getString(R.string.ui_settings_subtitle))
         val p = store.activeProject()
         val feedback = card()
         feedback.addView(txt(getString(R.string.feedback), 17f, true))

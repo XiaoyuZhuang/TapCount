@@ -27,12 +27,12 @@ class BarChart(ctx: Context, private val scores: List<DayScore>, private val dar
         val maximum = (scores.maxOfOrNull { it.count } ?: 0).coerceAtLeast(1)
 
         p.strokeWidth = dp(1f)
-        p.color = if (dark) Color.rgb(45, 57, 77) else Color.rgb(232, 236, 245)
+        p.color = if (dark) Color.rgb(52, 68, 56) else Color.rgb(229, 234, 224)
         for (step in 1..3) {
             val y = bottom - (bottom - top) * step / 4f
             canvas.drawLine(left, y, right, y, p)
         }
-        p.color = if (dark) Color.rgb(68, 81, 103) else Color.rgb(220, 225, 236)
+        p.color = if (dark) Color.rgb(79, 99, 81) else Color.rgb(211, 220, 207)
         canvas.drawLine(left, bottom, right, bottom, p)
 
         val slot = (right - left) / scores.size
@@ -43,10 +43,10 @@ class BarChart(ctx: Context, private val scores: List<DayScore>, private val dar
             val barHeight = (bottom - top) * heightFraction
             val barTop = bottom - barHeight
             p.color = when {
-                index == scores.lastIndex && dark -> Color.rgb(170, 188, 255)
-                index == scores.lastIndex -> Color.rgb(79, 96, 230)
-                dark -> Color.rgb(105, 131, 204)
-                else -> Color.rgb(145, 160, 224)
+                index == scores.lastIndex && dark -> Color.rgb(215, 240, 125)
+                index == scores.lastIndex -> Color.rgb(43, 91, 66)
+                dark -> Color.rgb(116, 153, 105)
+                else -> Color.rgb(164, 190, 144)
             }
             if (record.count > 0) {
                 canvas.drawRoundRect(x, barTop, x + barWidth, bottom,
@@ -54,7 +54,7 @@ class BarChart(ctx: Context, private val scores: List<DayScore>, private val dar
             }
 
             if (scores.size <= 7 || index == 0 || index == scores.lastIndex || index % 5 == 0) {
-                p.color = if (dark) Color.rgb(174, 185, 204) else Color.rgb(116, 126, 146)
+                p.color = if (dark) Color.rgb(178, 193, 178) else Color.rgb(119, 132, 120)
                 p.textSize = dp(10f)
                 p.typeface = android.graphics.Typeface.create(
                     "sans-serif-medium", android.graphics.Typeface.NORMAL)

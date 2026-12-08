@@ -141,4 +141,15 @@
     <string name="clear_all_data">Clear all data</string>
     <string name="clear_all_warning">Restore this app to factory defaults? ALL projects, folders, point totals, historical activity, random reward progress and app preferences will be permanently deleted. Please export a backup first if needed. This cannot be undone.</string>
     <string name="all_data_deleted">All local data cleared. Defaults restored.</string>
+
+    <string name="ui_current_project">ACTIVE PROJECT</string>
+    <string name="ui_hero_hint">Every small action adds up</string>
+    <string name="ui_total_accumulated">Every point, kept over time</string>
+    <string name="ui_period_total">PERIOD TOTAL</string>
+    <string name="ui_active_days">ACTIVE DAYS</string>
+    <string name="ui_active_days_count">%1$d active days</string>
+    <string name="ui_project_count">%1$d projects</string>
+    <string name="ui_project_library">Your projects</string>
+    <string name="ui_activity_empty">Complete one small action and it will appear here</string>
+    <string name="ui_settings_subtitle">Make TapCount feel right for you</string>
 </resources>
