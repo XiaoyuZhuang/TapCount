@@ -41,11 +41,12 @@ class MainActivity : Activity() {
     private var isDark = false
     private var pendingNotificationEntry = false
 
-    private val bg get() = if (isDark) Color.rgb(17, 21, 30) else Color.rgb(246, 248, 252)
-    private val surface get() = if (isDark) Color.rgb(34, 41, 55) else Color.WHITE
-    private val primary get() = if (isDark) Color.rgb(156, 187, 255) else Color.rgb(45, 85, 174)
-    private val fg get() = if (isDark) Color.WHITE else Color.rgb(26, 36, 53)
-    private val muted get() = if (isDark) Color.rgb(171, 183, 204) else Color.rgb(99, 111, 130)
+    private val bg get() = if (isDark) Color.rgb(13, 18, 30) else Color.rgb(245, 247, 251)
+    private val surface get() = if (isDark) Color.rgb(24, 33, 50) else Color.WHITE
+    private val primary get() = if (isDark) Color.rgb(164, 181, 255) else Color.rgb(79, 96, 230)
+    private val fg get() = if (isDark) Color.rgb(241, 244, 252) else Color.rgb(28, 35, 54)
+    private val muted get() = if (isDark) Color.rgb(157, 170, 192) else Color.rgb(113, 123, 145)
+    private val subtle get() = if (isDark) Color.rgb(34, 45, 65) else Color.rgb(241, 244, 252)
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(UiPrefs.localize(newBase))
@@ -127,36 +128,57 @@ class MainActivity : Activity() {
         layoutParams = LinearLayout.LayoutParams(1, dp(height))
     }
     private fun card(): LinearLayout = column().apply {
-        setPadding(dp(13), dp(11), dp(13), dp(11))
-        background = round(surface, 13)
+        setPadding(dp(17), dp(16), dp(17), dp(16))
+        background = GradientDrawable().apply {
+            setColor(surface)
+            cornerRadius = dp(20).toFloat()
+            setStroke(dp(1), if (isDark) Color.rgb(43, 55, 77) else Color.rgb(231, 235, 244))
+        }
+        elevation = dp(1).toFloat()
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { bottomMargin = dp(8) }
+        ).apply { bottomMargin = dp(12) }
         body.addView(this)
     }
 
     private fun action(label: String, onClick: () -> Unit, emphasized: Boolean = false): TextView =
-        txt(label, 14f, true, if (emphasized) Color.WHITE else primary).apply {
+        txt(label, 13f, true, if (emphasized) Color.WHITE else primary).apply {
             gravity = Gravity.CENTER
-            setPadding(dp(11), dp(9), dp(11), dp(9))
-            background = round(if (emphasized) primary else
-                if (isDark) Color.rgb(48, 61, 83) else Color.rgb(231, 238, 255), 12)
+            minHeight = dp(44)
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            background = GradientDrawable().apply {
+                setColor(if (emphasized) primary else subtle)
+                cornerRadius = dp(14).toFloat()
+                if (!emphasized) setStroke(dp(1),
+                    if (isDark) Color.rgb(54, 68, 94) else Color.rgb(226, 231, 245))
+            }
+            if (emphasized) elevation = dp(1).toFloat()
+            isClickable = true
+            isFocusable = true
             setOnClickListener { onClick() }
         }
 
     private fun addAction(holder: LinearLayout, label: String, emphasized: Boolean = false, onClick: () -> Unit) {
         holder.addView(action(label, onClick, emphasized),
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(7) })
+                ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(9) })
     }
 
     private fun line(holder: LinearLayout, title: String, value: String, clickable: (() -> Unit)? = null) {
         val r = row()
-        r.setPadding(0, dp(6), 0, dp(6))
+        r.setPadding(dp(10), dp(8), dp(8), dp(8))
+        r.minimumHeight = dp(46)
         val label = txt(title, 14f, false, fg)
         r.addView(label, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        r.addView(txt(value, 14f, true, muted))
-        if (clickable != null) r.setOnClickListener { clickable() }
+        r.addView(txt(value, 13f, true, muted))
+        if (clickable != null) {
+            r.background = round(subtle, 12)
+            r.isClickable = true
+            r.isFocusable = true
+            r.addView(txt("›", 21f, false, muted).apply { gravity = Gravity.CENTER },
+                LinearLayout.LayoutParams(dp(22), ViewGroup.LayoutParams.WRAP_CONTENT))
+            r.setOnClickListener { clickable() }
+        }
         holder.addView(r)
     }
 
@@ -164,36 +186,99 @@ class MainActivity : Activity() {
 
     private fun render() {
         isDark = UiPrefs.dark(this)
+        val tabs = intArrayOf(R.string.home, R.string.history, R.string.projects, R.string.settings)
+        val icons = arrayOf("⌂", "◷", "▦", "⚙")
         val outer = column().apply { setBackgroundColor(bg) }
-        val header = column().apply { setPadding(dp(16), dp(11), dp(16), dp(6)) }
-        header.addView(txt(getString(R.string.app_name), 22f, true))
+
+        val header = row().apply {
+            setPadding(dp(20), dp(15), dp(20), dp(12))
+        }
+        val mark = txt("T", 19f, true, Color.WHITE).apply {
+            gravity = Gravity.CENTER
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(primary, if (isDark) Color.rgb(103, 125, 220) else Color.rgb(111, 130, 247))
+            ).apply { cornerRadius = dp(15).toFloat() }
+            elevation = dp(2).toFloat()
+        }
+        header.addView(mark, LinearLayout.LayoutParams(dp(44), dp(44)))
+
+        val heading = column().apply { setPadding(dp(12), 0, 0, 0) }
+        heading.addView(txt(getString(R.string.app_name), 20f, true))
+        heading.addView(txt(getString(tabs[page]), 12f, false, muted))
+        header.addView(heading, LinearLayout.LayoutParams(0,
+            ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+
+        val projectChip = txt(store.activeProject().name, 12f, true, primary).apply {
+            setPadding(dp(11), dp(8), dp(11), dp(8))
+            background = round(subtle, 14)
+            maxLines = 1
+            maxWidth = dp(136)
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        header.addView(projectChip)
         outer.addView(header)
+
         val scroll = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
+            overScrollMode = View.OVER_SCROLL_NEVER
         }
         body = column().apply {
-            setPadding(dp(12), dp(2), dp(12), dp(10))
+            setPadding(dp(16), dp(5), dp(16), dp(14))
         }
         scroll.addView(body)
         outer.addView(scroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+
         val nav = row().apply {
-            setPadding(dp(8), dp(4), dp(8), dp(5))
-            setBackgroundColor(surface)
+            setPadding(dp(7), dp(7), dp(7), dp(7))
+            background = round(surface, 22)
+            elevation = dp(7).toFloat()
         }
-        val tabs = intArrayOf(R.string.home, R.string.history, R.string.projects, R.string.settings)
         tabs.forEachIndexed { index, stringId ->
-            val tab = txt(getString(stringId), 13f, index == page,
-                if (index == page) primary else muted)
-            tab.gravity = Gravity.CENTER
-            tab.setPadding(0, dp(7), 0, dp(7))
-            tab.setOnClickListener { page = index; render() }
-            nav.addView(tab, LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            val selected = index == page
+            val tab = column().apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(5), 0, dp(5))
+                background = round(if (selected) subtle else surface, 15)
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { page = index; render() }
+            }
+            tab.addView(txt(icons[index], 19f, selected,
+                if (selected) primary else muted).apply {
+                gravity = Gravity.CENTER
+                textAlignment = View.TEXT_ALIGNMENT_CENTER
+            })
+            tab.addView(txt(getString(stringId), 11f, selected,
+                if (selected) primary else muted).apply {
+                gravity = Gravity.CENTER
+                textAlignment = View.TEXT_ALIGNMENT_CENTER
+            })
+            nav.addView(tab, LinearLayout.LayoutParams(0, dp(56), 1f).apply {
+                leftMargin = dp(3)
+                rightMargin = dp(3)
+            })
         }
-        outer.addView(nav)
+        outer.addView(nav, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+            leftMargin = dp(14)
+            rightMargin = dp(14)
+            topMargin = dp(5)
+            bottomMargin = dp(10)
+        })
         setContentView(outer)
+
+        @Suppress("DEPRECATION")
+        window.statusBarColor = bg
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = bg
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = if (isDark) 0 else
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+
         when (page) {
             0 -> showHome()
             1 -> showHistory()
@@ -217,10 +302,10 @@ class MainActivity : Activity() {
         val compare = row().apply { setPadding(0,dp(9),0,dp(9)) }
         fun summaryCell(label: String, value: String, highlighted: Boolean): LinearLayout {
             return column().apply {
-                val backgroundColor = if (isDark) Color.rgb(43, 53, 70)
-                    else Color.rgb(241, 245, 252)
-                background=round(backgroundColor,10)
-                setPadding(dp(9),dp(8),dp(9),dp(8))
+                val backgroundColor = if (isDark) Color.rgb(35, 47, 68)
+                    else Color.rgb(241, 244, 252)
+                background=round(backgroundColor,13)
+                setPadding(dp(11),dp(9),dp(11),dp(9))
                 addView(txt(label,11f,false,muted))
                 addView(txt(value,18f,true,if (highlighted) primary else fg))
             }
@@ -288,8 +373,8 @@ class MainActivity : Activity() {
                 val record = row().apply {
                     setPadding(dp(6),dp(8),dp(6),dp(8))
                     background = round(if (isBonus)
-                        (if (isDark) Color.rgb(52, 62, 73) else Color.rgb(239, 245, 255))
-                        else surface, 8)
+                        (if (isDark) Color.rgb(43, 57, 82) else Color.rgb(235, 239, 255))
+                        else subtle, 12)
                 }
                 val whenText = txt(fmt.format(java.util.Date(event.at)), 12f, false, muted)
                 record.addView(whenText, LinearLayout.LayoutParams(dp(75),
@@ -360,9 +445,8 @@ class MainActivity : Activity() {
             val r=row().apply { setPadding(0,dp(2),0,dp(2)) }
             for ((index,record) in pair.withIndex()) {
                 val item=row().apply {
-                    setPadding(dp(8),dp(7),dp(8),dp(7))
-                    background=round(if (isDark) Color.rgb(42,50,67)
-                        else Color.rgb(241,245,251),9)
+                    setPadding(dp(11),dp(10),dp(11),dp(10))
+                    background=round(subtle,12)
                 }
                 item.addView(txt(record.day,11f,false,muted),
                     LinearLayout.LayoutParams(0,-2,1f))
@@ -535,8 +619,13 @@ class MainActivity : Activity() {
 
     private fun switchLine(parent: LinearLayout, title: String, checked: Boolean,
                            onToggle: (Boolean) -> Unit) {
-        val r = row().apply { setPadding(0, dp(6), 0, dp(6)) }
-        r.addView(txt(title), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val r = row().apply {
+            setPadding(dp(10), dp(8), dp(8), dp(8))
+            minimumHeight = dp(48)
+            background = round(subtle, 12)
+        }
+        r.addView(txt(title, 14f, false, fg),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val sw = Switch(this).apply {
             isChecked = checked
             setOnCheckedChangeListener { _, enabled -> onToggle(enabled) }
