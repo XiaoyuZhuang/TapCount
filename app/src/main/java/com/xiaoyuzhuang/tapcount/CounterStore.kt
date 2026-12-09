@@ -155,9 +155,10 @@ class CounterStore(private val ctx: Context) :
             val rewardOn = prefs.getBoolean("bonus_enabled", false)
             val guarantee = prefs.getInt("bonus_pity", 10).coerceIn(1, 1000)
             val award = prefs.getInt("bonus_amount", 10).coerceIn(1, 100000)
+            val tapIncrement = prefs.getInt("tap_increment", 1).coerceIn(1, 100000)
             val nextPity = pity + 1
             val won = rewardOn && (nextPity >= guarantee || Random.nextInt(guarantee) == 0)
-            val points = if (won) award else 1
+            val points = if (won) award else tapIncrement
             val next = (p.count.toLong() + points).coerceAtMost(1_000_000_000L).toInt()
             val mode = prefs.getString("entry_mode", "open")
             val every = prefs.getInt("periodic_interval", 10).coerceIn(2, 1000)

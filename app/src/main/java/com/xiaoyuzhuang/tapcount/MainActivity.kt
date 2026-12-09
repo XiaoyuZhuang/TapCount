@@ -932,6 +932,16 @@ class MainActivity : Activity() {
     private fun showSettings() {
         pageHeading(getString(R.string.settings), getString(R.string.ui_settings_subtitle))
         val p = store.activeProject()
+
+        val counting = card()
+        counting.addView(txt(getString(R.string.counting_settings), 17f, true))
+        val tapIncrement = UiPrefs.int(this, "tap_increment", 1).coerceIn(1, 100000)
+        line(counting, getString(R.string.tap_increment),
+            getString(R.string.tap_increment_value, tapIncrement)) {
+            askSettingNumber(R.string.tap_increment, "tap_increment", 1, 100000, 1)
+        }
+        counting.addView(txt(getString(R.string.tap_increment_desc), 12f, false, muted))
+
         val feedback = card()
         feedback.addView(txt(getString(R.string.feedback), 17f, true))
         switchLine(feedback, getString(R.string.vibration), UiPrefs.bool(this, "vibration", true)) {

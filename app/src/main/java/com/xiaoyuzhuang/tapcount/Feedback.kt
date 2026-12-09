@@ -200,7 +200,7 @@ object Feedback {
         // without posting a heads-up notification or requiring notification permission.
         val text = if (rewarded)
             ctx.getString(R.string.bonus_notification, result.points, result.project.count)
-        else ctx.getString(R.string.count_added, result.project.count)
+        else ctx.getString(R.string.count_added, result.points, result.project.count)
         Handler(Looper.getMainLooper()).post {
             Toast.makeText(ctx.applicationContext, text,
                 if (rewarded) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()

@@ -65,7 +65,7 @@
     <string name="open_releases">浏览器打开发布页</string>
     <string name="new_version">发现新版本，即将用浏览器打开发布页…</string>
     <string name="version_label">当前版本：%1$s</string>
-    <string name="count_added">+1 · 当前积分：%1$d</string>
+    <string name="count_added">+%1$d · 当前积分：%2$d</string>
     <string name="default_folder">个人成长</string>
     <string name="default_project">日常进步</string>
     <string name="invalid_number">请输入有效的非负整数。</string>
@@ -173,4 +173,8 @@
     <string name="history_day_total">当日累计积分：%1$d</string>
     <string name="history_load_failed">历史记录读取失败，请稍后重试。</string>
     <string name="history_retry">重试</string>
+    <string name="counting_settings">计数设置</string>
+    <string name="tap_increment">每次点击增加</string>
+    <string name="tap_increment_value">+%1$d</string>
+    <string name="tap_increment_desc">设置每次普通点击增加的积分；触发随机奖励时仍按奖励设置计算。</string>
 </resources>
