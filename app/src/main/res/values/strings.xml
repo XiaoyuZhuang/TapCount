@@ -55,6 +55,10 @@
     <string name="shortcut_requested">Follow the home screen prompt to pin the shortcut.</string>
     <string name="updates">Updates</string>
     <string name="check_update">Check for updates</string>
+    <string name="auto_update_title">New version available</string>
+    <string name="auto_update_message">TapCount %1$s is available. Would you like to open the download page?</string>
+    <string name="auto_update_positive">Go to update</string>
+    <string name="auto_update_negative">Not now</string>
     <string name="checking">Checking GitHub Releases…</string>
     <string name="up_to_date">You have the latest version.</string>
     <string name="update_failed">Could not check GitHub. Try opening the releases page in your browser.</string>

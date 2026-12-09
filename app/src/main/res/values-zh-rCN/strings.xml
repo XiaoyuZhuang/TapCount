@@ -55,6 +55,10 @@
     <string name="shortcut_requested">请按桌面弹出的提示添加数字快捷方式。</string>
     <string name="updates">软件更新</string>
     <string name="check_update">检查更新</string>
+    <string name="auto_update_title">发现新版本</string>
+    <string name="auto_update_message">TapCount %1$s 已经发布，是否前往下载页面？</string>
+    <string name="auto_update_positive">前往更新</string>
+    <string name="auto_update_negative">暂不更新</string>
     <string name="checking">正在检查 GitHub Releases…</string>
     <string name="up_to_date">当前已是最新版本。</string>
     <string name="update_failed">检查失败，可能是 GitHub 无法访问。可尝试用浏览器打开发布页。</string>

@@ -43,6 +43,9 @@ class MainActivity : Activity() {
     private var historyEnd: LocalDate = LocalDate.now()
     private var isDark = false
     private var pendingNotificationEntry = false
+    private var pendingAutomaticUpdateTag: String? = null
+    private var automaticUpdateDialogVisible = false
+    private var automaticUpdateAttemptedDate: String? = null
 
     // Warm paper + deep pine palette shared by all four screens.
     private val bg get() = if (isDark) Color.rgb(15, 22, 18) else Color.rgb(245, 245, 238)
@@ -92,6 +95,17 @@ class MainActivity : Activity() {
         setIntent(intent)
         page = if (intent?.getBooleanExtra("open_settings", false) == true) 3 else 0
         render()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        showPendingAutomaticUpdatePrompt()
+        checkAutomaticUpdateOncePerDay()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) showPendingAutomaticUpdatePrompt()
     }
 
     override fun onRequestPermissionsResult(
@@ -1123,6 +1137,82 @@ class MainActivity : Activity() {
     private fun openReleases() {
         startActivity(Intent(Intent.ACTION_VIEW,
             Uri.parse("https://github.com/XiaoyuZhuang/TapCount/releases/latest")))
+    }
+
+    /**
+     * Run one lightweight check on the first foreground entry of each local calendar day.
+     * The date is committed before the network request, so timeouts and other failures
+     * never cause repeated requests during the same day.
+     */
+    private fun checkAutomaticUpdateOncePerDay() {
+        if (!this::store.isInitialized || isFinishing || isDestroyed) return
+
+        val today = LocalDate.now().toString()
+        if (automaticUpdateAttemptedDate == today) return
+
+        val prefs = getSharedPreferences("tapcount", Context.MODE_PRIVATE)
+        if (prefs.getString("auto_update_last_check_date", null) == today) {
+            automaticUpdateAttemptedDate = today
+            return
+        }
+
+        // Persist before starting the request: failure is still today's single attempt.
+        if (!prefs.edit().putString("auto_update_last_check_date", today).commit()) {
+            Log.w("TapCount", "Automatic update check skipped: unable to save daily attempt")
+            automaticUpdateAttemptedDate = today
+            return
+        }
+        automaticUpdateAttemptedDate = today
+
+        Thread {
+            var conn: HttpURLConnection? = null
+            try {
+                conn = URL("https://api.github.com/repos/XiaoyuZhuang/TapCount/releases/latest")
+                    .openConnection() as HttpURLConnection
+                conn.connectTimeout = 5000
+                conn.readTimeout = 5000
+                conn.setRequestProperty("Accept", "application/vnd.github+json")
+                conn.setRequestProperty("User-Agent", "TapCount-Android")
+
+                if (conn.responseCode != 200) error("HTTP " + conn.responseCode)
+                val result = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+                val tag = result.getString("tag_name")
+                if (newer(tag, BuildConfig.VERSION_NAME)) {
+                    runOnUiThread {
+                        if (!isFinishing && !isDestroyed) {
+                            pendingAutomaticUpdateTag = tag
+                            showPendingAutomaticUpdatePrompt()
+                        }
+                    }
+                }
+            } catch (error: Exception) {
+                // Intentionally silent to the user and never retried until the next day.
+                Log.i("TapCount", "Automatic update check failed; no retry today", error)
+            } finally {
+                conn?.disconnect()
+            }
+        }.start()
+    }
+
+    private fun showPendingAutomaticUpdatePrompt() {
+        val tag = pendingAutomaticUpdateTag ?: return
+        if (automaticUpdateDialogVisible || isFinishing || isDestroyed || !hasWindowFocus()) return
+
+        pendingAutomaticUpdateTag = null
+        automaticUpdateDialogVisible = true
+        AlertDialog.Builder(this)
+            .setTitle(R.string.auto_update_title)
+            .setMessage(getString(R.string.auto_update_message, tag))
+            .setPositiveButton(R.string.auto_update_positive) { _, _ ->
+                openReleases()
+            }
+            .setNegativeButton(R.string.auto_update_negative) { dialog, _ ->
+                dialog.dismiss()
+            }
+            .setOnDismissListener {
+                automaticUpdateDialogVisible = false
+            }
+            .show()
     }
 
     private fun checkForUpdates() {
