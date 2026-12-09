@@ -4,33 +4,16 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.view.MotionEvent
 import android.view.View
 import java.time.LocalDate
 
 /** A compact, theme-aware chart for daily progress. */
-class BarChart(
-    ctx: Context,
-    private val scores: List<DayScore>,
-    private val dark: Boolean,
-    private val onDaySelected: ((DayScore) -> Unit)? = null
-) : View(ctx) {
+class BarChart(ctx: Context, private val scores: List<DayScore>, private val dark: Boolean) : View(ctx) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private fun dp(v: Float): Float = v * resources.displayMetrics.density
 
-    init {
-        isClickable = onDaySelected != null && scores.isNotEmpty()
-        isFocusable = isClickable
-        contentDescription = ctx.getString(R.string.day_chart)
-    }
-
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val desiredWidth = suggestedMinimumWidth
-        val desiredHeight = dp(174f).toInt()
-        setMeasuredDimension(
-            resolveSize(desiredWidth, widthMeasureSpec),
-            resolveSize(desiredHeight, heightMeasureSpec)
-        )
+        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), dp(166f).toInt())
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -42,8 +25,7 @@ class BarChart(
         val top = dp(28f)
         val bottom = height - dp(38f)
         if (right <= left || bottom <= top) return
-        val maximum = (scores.maxOfOrNull { it.count.coerceAtLeast(0) } ?: 0)
-            .coerceAtLeast(1)
+        val maximum = (scores.maxOfOrNull { it.count.coerceAtLeast(0) } ?: 0).coerceAtLeast(1)
 
         p.strokeWidth = dp(1f)
         p.color = if (dark) Color.rgb(52, 68, 56) else Color.rgb(229, 234, 224)
@@ -78,43 +60,16 @@ class BarChart(
                 p.typeface = android.graphics.Typeface.create(
                     "sans-serif-medium", android.graphics.Typeface.NORMAL)
                 p.textAlign = Paint.Align.CENTER
-                val date = LocalDate.parse(record.day)
-                canvas.drawText(date.dayOfMonth.toString(), x + barWidth / 2,
-                    bottom + dp(19f), p)
-                if (scores.size <= 7 && record.count > 0) {
-                    canvas.drawText(record.count.toString(), x + barWidth / 2,
-                        (barTop - dp(8f)).coerceAtLeast(dp(14f)), p)
-                }
-            }
-        }
-    }
-
-    override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (!isClickable || scores.isEmpty()) return super.onTouchEvent(event)
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> return true
-            MotionEvent.ACTION_UP -> {
-                val left = dp(10f)
-                val right = width - dp(10f)
-                val chartWidth = right - left
-                if (chartWidth > 0f && event.x in left..right) {
-                    val slot = chartWidth / scores.size
-                    if (slot > 0f) {
-                        val index = ((event.x - left) / slot).toInt()
-                            .coerceIn(0, scores.lastIndex)
-                        performClick()
-                        onDaySelected?.invoke(scores[index])
+                val date = try { LocalDate.parse(record.day) } catch (_: Exception) { null }
+                if (date != null) {
+                    canvas.drawText(date.dayOfMonth.toString(), x + barWidth / 2,
+                        bottom + dp(19f), p)
+                    if (scores.size <= 7 && record.count > 0) {
+                        canvas.drawText(record.count.toString(), x + barWidth / 2,
+                            (barTop - dp(8f)).coerceAtLeast(dp(14f)), p)
                     }
                 }
-                return true
             }
-            MotionEvent.ACTION_CANCEL -> return true
         }
-        return true
-    }
-
-    override fun performClick(): Boolean {
-        super.performClick()
-        return true
     }
 }

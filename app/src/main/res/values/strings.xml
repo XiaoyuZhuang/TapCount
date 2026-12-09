@@ -168,4 +168,5 @@
     <string name="history_open_day">View activity for %1$s</string>
     <string name="history_day_total">Points recorded: %1$d</string>
     <string name="history_load_failed">Could not load history. Please try again.</string>
+    <string name="history_retry">Retry</string>
 </resources>

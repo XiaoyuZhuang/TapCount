@@ -54,7 +54,7 @@ object Feedback {
             setSound(null, null); enableVibration(false); setShowBadge(false)
         })
         val n = Notification.Builder(ctx, TOTAL)
-            .setSmallIcon(android.R.drawable.ic_input_add)
+            .setSmallIcon(R.drawable.ic_stat_tapcount)
             .setContentTitle(ctx.getString(R.string.app_name))
             .setContentText(ctx.getString(R.string.persistent_count, count))
             .setOngoing(true).setOnlyAlertOnce(true)

@@ -20,6 +20,7 @@ import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.util.Log
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -39,7 +40,6 @@ class MainActivity : Activity() {
     private lateinit var body: LinearLayout
     private var page = 0
     private var days = 7
-    private var historyOnlyActive = false
     private var historyEnd: LocalDate = LocalDate.now()
     private var isDark = false
     private var pendingNotificationEntry = false
@@ -514,259 +514,94 @@ class MainActivity : Activity() {
 
 
     private fun showHistory() {
-        val project = store.activeProject()
-        val today = LocalDate.now()
-        val periodDays = days.coerceIn(7, 90)
-        days = periodDays
-        if (historyEnd.isAfter(today)) historyEnd = today
-        val startDate = historyEnd.minusDays((periodDays - 1).toLong())
-
-        // A history screen should remain usable even if an old or partially
-        // migrated database has no daily rows yet.
-        val records = try {
-            store.dayWindow(project.id, historyEnd, periodDays)
+        try {
+            showHistoryContent()
         } catch (error: Exception) {
-            toast(getString(R.string.history_load_failed))
-            emptyList()
-        }
-        val firstDate = records.firstOrNull()?.day ?: startDate.toString()
-        val lastDate = records.lastOrNull()?.day ?: historyEnd.toString()
-        val periodTotal = records.sumOf { it.count.coerceAtLeast(0).toLong() }
-        val activeDays = records.count { it.count > 0 }
-        val average = if (records.isEmpty()) 0 else (periodTotal / records.size).toInt()
-        val bestDay = records.maxOfOrNull { it.count.coerceAtLeast(0) } ?: 0
-        val maxCount = records.maxOfOrNull { it.count.coerceAtLeast(0) }?.coerceAtLeast(1) ?: 1
-
-        pageHeading(getString(R.string.history), getString(R.string.history_subtitle))
-
-        // Period summary.
-        val summary = FrameLayout(this).apply {
-            background = gradient(heroStart, heroEnd, 26)
-            clipToOutline = true
-        }
-        val orbit = View(this).apply {
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(Color.argb(24, 215, 240, 125))
-            }
-        }
-        summary.addView(orbit, FrameLayout.LayoutParams(dp(150), dp(150),
-            Gravity.END or Gravity.TOP).apply {
-            rightMargin = dp(-48)
-            topMargin = dp(-58)
-        })
-        val summaryContent = row().apply {
-            setPadding(dp(21), dp(19), dp(21), dp(19))
-        }
-        val totalBlock = column()
-        totalBlock.addView(txt(getString(R.string.ui_period_total), 11f, true,
-            Color.rgb(193, 216, 192)))
-        totalBlock.addView(txt(java.text.NumberFormat.getIntegerInstance()
-            .format(periodTotal), 34f, true, Color.WHITE).apply {
-            includeFontPadding = false
-            setPadding(0, dp(7), 0, dp(3))
-        })
-        totalBlock.addView(txt(getString(R.string.history_date_range, firstDate, lastDate),
-            11f, false, Color.rgb(205, 222, 204)))
-        summaryContent.addView(totalBlock, LinearLayout.LayoutParams(0, -2, 1f))
-
-        val activeBlock = column().apply {
-            gravity = Gravity.CENTER
-            setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = round(Color.argb(35, 255, 255, 255), 18)
-        }
-        activeBlock.addView(txt(activeDays.toString(), 25f, true, lime).apply {
-            gravity = Gravity.CENTER
-            includeFontPadding = false
-        })
-        activeBlock.addView(txt(getString(R.string.ui_active_days), 10f, true,
-            Color.rgb(214, 228, 208)).apply { gravity = Gravity.CENTER })
-        summaryContent.addView(activeBlock)
-        summary.addView(summaryContent, FrameLayout.LayoutParams(-1, -2))
-        body.addView(summary, LinearLayout.LayoutParams(-1, -2).apply {
-            bottomMargin = dp(12)
-        })
-
-        // Quick statistics for the selected period.
-        val stats = row()
-        stats.addView(statTile(getString(R.string.history_average), average.toString(),
-            getString(R.string.history_per_day)),
-            LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(7) })
-        stats.addView(statTile(getString(R.string.history_best_day), bestDay.toString(),
-            getString(R.string.history_best_day_hint)),
-            LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(7) })
-        body.addView(stats, LinearLayout.LayoutParams(-1, -2).apply {
-            bottomMargin = dp(14)
-        })
-
-        // Select a 7 / 30 / 90 day window.
-        val selectorCard = card()
-        val periodSelector = row()
-        periodSelector.addView(action(getString(R.string.recent_7), {
-            days = 7
-            render()
-        }, days == 7), LinearLayout.LayoutParams(0, -2, 1f).apply {
-            rightMargin = dp(4)
-        })
-        periodSelector.addView(action(getString(R.string.recent_30), {
-            days = 30
-            render()
-        }, days == 30), LinearLayout.LayoutParams(0, -2, 1f).apply {
-            leftMargin = dp(4)
-            rightMargin = dp(4)
-        })
-        periodSelector.addView(action(getString(R.string.recent_90), {
-            days = 90
-            render()
-        }, days == 90), LinearLayout.LayoutParams(0, -2, 1f).apply {
-            leftMargin = dp(4)
-        })
-        selectorCard.addView(periodSelector)
-
-        val navigation = row().apply { setPadding(0, dp(11), 0, 0) }
-        navigation.addView(action("‹ " + getString(R.string.history_before), {
-            historyEnd = historyEnd.minusDays(periodDays.toLong())
-            render()
-        }), LinearLayout.LayoutParams(0, -2, 1f).apply {
-            rightMargin = dp(4)
-        })
-        navigation.addView(action(getString(R.string.history_choose_date), {
-            StyledDialogs.input(this, getString(R.string.history_date_format),
-                historyEnd.toString()) { typed ->
-                val selected = try {
-                    LocalDate.parse(typed, DateTimeFormatter.ISO_LOCAL_DATE)
-                } catch (_: Exception) {
-                    null
-                }
-                if (selected == null || selected.isAfter(LocalDate.now())) {
-                    toast(getString(R.string.history_bad_date))
-                    false
-                } else {
-                    historyEnd = selected
-                    render()
-                    true
-                }
-            }
-        }, true), LinearLayout.LayoutParams(0, -2, 1.15f).apply {
-            leftMargin = dp(4)
-            rightMargin = dp(4)
-        })
-        val next = action(getString(R.string.history_after) + " ›", {
-            historyEnd = historyEnd.plusDays(periodDays.toLong()).coerceAtMost(today)
-            render()
-        })
-        next.isEnabled = historyEnd.isBefore(today)
-        next.alpha = if (next.isEnabled) 1f else 0.35f
-        navigation.addView(next, LinearLayout.LayoutParams(0, -2, 1f).apply {
-            leftMargin = dp(4)
-        })
-        selectorCard.addView(navigation)
-        if (historyEnd != today) {
-            addAction(selectorCard, getString(R.string.history_to_today), true) {
-                historyEnd = today
+            Log.e("TapCount", "History screen failed to render", error)
+            body.removeAllViews()
+            pageHeading(getString(R.string.history), getString(R.string.daily_history))
+            val errorCard = card()
+            errorCard.addView(txt(getString(R.string.history_load_failed), 14f, false, muted))
+            addAction(errorCard, getString(R.string.history_retry), true) {
                 render()
             }
         }
-        body.addView(selectorCard)
+    }
 
-        // Interactive trend chart: tap any day to inspect its hourly activity.
-        val chartCard = card()
-        sectionLabel(chartCard, getString(R.string.day_chart),
-            badge(getString(R.string.history_tap_chart), subtle, primary))
+    private fun showHistoryContent() {
+        val project = store.activeProject()
+        days = if (days == 30) 30 else 7
+        if (historyEnd.isAfter(LocalDate.now())) historyEnd = LocalDate.now()
+        val records = store.dayWindow(project.id, historyEnd, days)
         if (records.isEmpty()) {
-            val empty = txt(getString(R.string.history_empty), 13f, false, muted).apply {
-                gravity = Gravity.CENTER
-                setPadding(0, dp(22), 0, dp(22))
-            }
-            chartCard.addView(empty)
-        } else {
-            chartCard.addView(BarChart(this, records, isDark) { selected ->
-                showDayDetails(project.id, selected.day)
-            })
+            pageHeading(getString(R.string.history), getString(R.string.daily_history))
+            val emptyCard = card()
+            emptyCard.addView(txt(getString(R.string.history_empty), 14f, false, muted))
+            return
         }
-        body.addView(chartCard)
+        val first = records.first().day
+        val last = records.last().day
+        pageHeading(getString(R.string.history), getString(R.string.daily_history))
 
-        // Browse all days, or narrow the list to days with recorded progress.
-        val listCard = card()
-        val listHeader = row()
-        listHeader.addView(txt(getString(R.string.daily_history), 16f, true, fg),
-            LinearLayout.LayoutParams(0, -2, 1f))
-        listHeader.addView(badge(getString(R.string.ui_active_days_count, activeDays),
-            subtle, primary))
-        listCard.addView(listHeader, LinearLayout.LayoutParams(-1, -2).apply {
-            bottomMargin = dp(12)
-        })
-        val filters = row()
-        filters.addView(action(getString(R.string.history_all_days), {
-            historyOnlyActive = false
-            render()
-        }, !historyOnlyActive), LinearLayout.LayoutParams(0, -2, 1f).apply {
-            rightMargin = dp(5)
-        })
-        filters.addView(action(getString(R.string.history_active_only), {
-            historyOnlyActive = true
-            render()
-        }, historyOnlyActive), LinearLayout.LayoutParams(0, -2, 1f).apply {
-            leftMargin = dp(5)
-        })
-        listCard.addView(filters, LinearLayout.LayoutParams(-1, -2).apply {
-            bottomMargin = dp(7)
-        })
+        val selectorCard = card()
+        val periodSelector = row().apply { setPadding(0,dp(3),0,dp(7)) }
+        val seven = action(getString(R.string.recent_7), { days=7; render() }, days==7)
+        val thirty = action(getString(R.string.recent_30), { days=30; render() }, days==30)
+        periodSelector.addView(seven, LinearLayout.LayoutParams(0,-2,1f)
+            .apply { rightMargin=dp(7) })
+        periodSelector.addView(thirty, LinearLayout.LayoutParams(0,-2,1f))
+        selectorCard.addView(periodSelector)
+        val range = txt(getString(R.string.history_date_range,first,last), 13f, false, muted)
+        range.gravity=Gravity.CENTER
+        selectorCard.addView(range)
 
-        val visibleRecords = (if (historyOnlyActive) records.filter { it.count > 0 }
-            else records).reversed()
-        if (visibleRecords.isEmpty()) {
-            val emptyText = if (historyOnlyActive)
-                getString(R.string.history_no_active_days)
-            else getString(R.string.history_empty)
-            listCard.addView(txt(emptyText, 13f, false, muted).apply {
-                gravity = Gravity.CENTER
-                setPadding(dp(6), dp(24), dp(6), dp(24))
-            })
-        } else {
-            visibleRecords.forEachIndexed { index, record ->
-                val item = row().apply {
-                    setPadding(dp(2), dp(11), dp(2), dp(11))
-                    isClickable = true
-                    isFocusable = true
-                    contentDescription = getString(R.string.history_open_day, record.day)
-                    setOnClickListener { showDayDetails(project.id, record.day) }
-                }
-                val day = try {
-                    LocalDate.parse(record.day, DateTimeFormatter.ISO_LOCAL_DATE)
-                } catch (_: Exception) {
-                    historyEnd
-                }
-                val dateBlock = column()
-                dateBlock.addView(txt(day.format(DateTimeFormatter.ofPattern("MM.dd")),
-                    14f, true, fg))
-                dateBlock.addView(txt(day.dayOfWeek.getDisplayName(
-                    java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()),
-                    10f, false, muted).apply { setPadding(0, dp(3), 0, 0) })
-                item.addView(dateBlock, LinearLayout.LayoutParams(0, -2, 1f))
-
-                val track = FrameLayout(this)
-                track.addView(View(this).apply { background = round(subtle, 8) },
-                    FrameLayout.LayoutParams(dp(66), dp(6), Gravity.CENTER_VERTICAL))
-                val fillWidth = (66f * record.count.coerceAtLeast(0).toFloat() /
-                    maxCount).toInt().coerceAtLeast(if (record.count > 0) 4 else 0)
-                if (fillWidth > 0) {
-                    track.addView(View(this).apply { background = round(primary, 8) },
-                        FrameLayout.LayoutParams(dp(fillWidth), dp(6),
-                            Gravity.CENTER_VERTICAL))
-                }
-                item.addView(track, LinearLayout.LayoutParams(dp(66), dp(16)).apply {
-                    marginEnd = dp(14)
-                })
-                item.addView(txt(record.count.toString(), 16f, true, fg).apply {
-                    gravity = Gravity.CENTER
-                })
-                item.addView(txt("›", 20f, false, muted).apply {
-                    setPadding(dp(10), 0, 0, 0)
-                })
-                listCard.addView(item)
-                if (index != visibleRecords.lastIndex) divider(listCard, 0, 0)
+        val navigation=row().apply { setPadding(0,dp(6),0,dp(5)) }
+        val prev=action("‹ "+getString(R.string.history_before), {
+            historyEnd=historyEnd.minusDays(days.toLong()); render()
+        })
+        val jump=action(getString(R.string.history_jump), {
+            StyledDialogs.input(this, getString(R.string.history_date_format),
+                historyEnd.toString()) { typed ->
+                val selected=try { LocalDate.parse(typed,DateTimeFormatter.ISO_LOCAL_DATE) }
+                    catch (_: Exception) { null }
+                if (selected == null || selected.isAfter(LocalDate.now())) {
+                    toast(getString(R.string.history_bad_date)); false
+                } else { historyEnd=selected; render(); true }
             }
+        })
+        val next=action(getString(R.string.history_after)+" ›", {
+            historyEnd=historyEnd.plusDays(days.toLong()).coerceAtMost(LocalDate.now())
+            render()
+        })
+        next.isEnabled=historyEnd.isBefore(LocalDate.now())
+        next.alpha=if (next.isEnabled) 1f else 0.4f
+        navigation.addView(prev,LinearLayout.LayoutParams(0,-2,1f)
+            .apply { rightMargin=dp(6) })
+        navigation.addView(jump,LinearLayout.LayoutParams(0,-2,1.1f)
+            .apply { rightMargin=dp(6) })
+        navigation.addView(next,LinearLayout.LayoutParams(0,-2,1f))
+        selectorCard.addView(navigation)
+        selectorCard.addView(BarChart(this,records,isDark))
+
+        val listCard=card()
+        listCard.addView(txt(getString(R.string.daily_history),16f,true))
+        for (pair in records.reversed().chunked(2)) {
+            val r=row().apply { setPadding(0,dp(2),0,dp(2)) }
+            for ((index,record) in pair.withIndex()) {
+                val item=row().apply {
+                    setPadding(dp(11),dp(10),dp(11),dp(10))
+                    background=round(subtle,12)
+                }
+                item.addView(txt(record.day,11f,false,muted),
+                    LinearLayout.LayoutParams(0,-2,1f))
+                item.addView(txt(record.count.toString(),14f,true))
+                item.setOnClickListener { showDayDetails(project.id,record.day) }
+                r.addView(item,LinearLayout.LayoutParams(0,-2,1f)
+                    .apply { if(index==0) rightMargin=dp(8) })
+            }
+            if (pair.size==1) r.addView(View(this),
+                LinearLayout.LayoutParams(0,dp(1),1f))
+            listCard.addView(r)
         }
     }
 
