@@ -67,7 +67,10 @@ object StyledDialogs {
                 if (dark(ctx)) Color.rgb(37, 51, 42) else Color.rgb(237, 241, 232), 30)
             isClickable = true
             isFocusable = true
-            setOnClickListener { click() }
+            setOnClickListener {
+                Feedback.uiTap(ctx)
+                click()
+            }
         }
     private fun actions(ctx: Context, dialog: Dialog, holder: LinearLayout,
                         ok: String, onYes: () -> Unit) {
@@ -100,7 +103,11 @@ object StyledDialogs {
             item.minHeight = dp(ctx, 48)
             item.background = shape(ctx,if (dark(ctx)) Color.rgb(37,51,42)
                 else Color.rgb(237,241,232),15)
-            item.setOnClickListener { d.dismiss(); onPick(i) }
+            item.setOnClickListener {
+                Feedback.uiTap(ctx)
+                d.dismiss()
+                onPick(i)
+            }
             root.addView(item, LinearLayout.LayoutParams(-1,-2)
                 .apply { bottomMargin = dp(ctx,7) })
         }

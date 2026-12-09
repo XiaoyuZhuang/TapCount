@@ -336,6 +336,9 @@ class MainActivity : Activity() {
             2 -> showProjects()
             else -> showSettings()
         }
+        // Add the same app-controlled haptic feedback to every clickable control
+        // in the active page, without replacing its existing click behavior.
+        Feedback.attachUiHaptics(outer)
     }
 
 
@@ -831,6 +834,7 @@ class MainActivity : Activity() {
             val p = store.adjustActive(kind, value)
             Shortcuts.refresh(applicationContext, p.count)
             Feedback.refreshPersistent(applicationContext, p.count)
+            Feedback.countAdjusted(applicationContext)
             render()
         } catch (e: Exception) { toast(e.message ?: getString(R.string.invalid_number)) }
     }
@@ -855,7 +859,11 @@ class MainActivity : Activity() {
             isChecked = checked
             thumbTintList = ColorStateList(states, thumbColors)
             trackTintList = ColorStateList(states, trackColors)
-            setOnCheckedChangeListener { _, enabled -> onToggle(enabled) }
+            setOnCheckedChangeListener { button, enabled ->
+                Feedback.uiTap(button.context, durationMs = 32L, amplitude = 180,
+                    force = title == getString(R.string.vibration))
+                onToggle(enabled)
+            }
         }
         r.addView(sw)
         parent.addView(r)
