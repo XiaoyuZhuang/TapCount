@@ -152,4 +152,20 @@
     <string name="ui_project_library">项目库</string>
     <string name="ui_activity_empty">完成一次小行动后，这里就会留下记录</string>
     <string name="ui_settings_subtitle">把轻计调整成适合自己的样子</string>
+
+    <string name="history_subtitle">查看每一天的积累与操作明细</string>
+    <string name="recent_90">近90天</string>
+    <string name="history_choose_date">选择日期</string>
+    <string name="history_average">日均积分</string>
+    <string name="history_per_day">按所选区间计算</string>
+    <string name="history_best_day">单日最高</string>
+    <string name="history_best_day_hint">所选区间内</string>
+    <string name="history_tap_chart">点击柱状图查看明细</string>
+    <string name="history_all_days">全部日期</string>
+    <string name="history_active_only">仅看有记录</string>
+    <string name="history_empty">所选时间段暂无记录</string>
+    <string name="history_no_active_days">这段时间还没有积分记录</string>
+    <string name="history_open_day">查看 %1$s 的记录</string>
+    <string name="history_day_total">当日累计积分：%1$d</string>
+    <string name="history_load_failed">历史记录读取失败，请稍后重试。</string>
 </resources>

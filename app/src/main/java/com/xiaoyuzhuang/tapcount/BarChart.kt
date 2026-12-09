@@ -4,27 +4,46 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.view.MotionEvent
 import android.view.View
 import java.time.LocalDate
 
 /** A compact, theme-aware chart for daily progress. */
-class BarChart(ctx: Context, private val scores: List<DayScore>, private val dark: Boolean) : View(ctx) {
+class BarChart(
+    ctx: Context,
+    private val scores: List<DayScore>,
+    private val dark: Boolean,
+    private val onDaySelected: ((DayScore) -> Unit)? = null
+) : View(ctx) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private fun dp(v: Float): Float = v * resources.displayMetrics.density
 
+    init {
+        isClickable = onDaySelected != null && scores.isNotEmpty()
+        isFocusable = isClickable
+        contentDescription = ctx.getString(R.string.day_chart)
+    }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), dp(166f).toInt())
+        val desiredWidth = suggestedMinimumWidth
+        val desiredHeight = dp(174f).toInt()
+        setMeasuredDimension(
+            resolveSize(desiredWidth, widthMeasureSpec),
+            resolveSize(desiredHeight, heightMeasureSpec)
+        )
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        if (scores.isEmpty()) return
+        if (scores.isEmpty() || width <= dp(20f) || height <= dp(50f)) return
 
         val left = dp(10f)
         val right = width - dp(10f)
         val top = dp(28f)
         val bottom = height - dp(38f)
-        val maximum = (scores.maxOfOrNull { it.count } ?: 0).coerceAtLeast(1)
+        if (right <= left || bottom <= top) return
+        val maximum = (scores.maxOfOrNull { it.count.coerceAtLeast(0) } ?: 0)
+            .coerceAtLeast(1)
 
         p.strokeWidth = dp(1f)
         p.color = if (dark) Color.rgb(52, 68, 56) else Color.rgb(229, 234, 224)
@@ -39,7 +58,7 @@ class BarChart(ctx: Context, private val scores: List<DayScore>, private val dar
         val barWidth = slot * if (scores.size <= 7) 0.56f else 0.72f
         scores.forEachIndexed { index, record ->
             val x = left + slot * index + (slot - barWidth) / 2f
-            val heightFraction = record.count.toFloat() / maximum
+            val heightFraction = record.count.coerceAtLeast(0).toFloat() / maximum
             val barHeight = (bottom - top) * heightFraction
             val barTop = bottom - barHeight
             p.color = when {
@@ -68,5 +87,34 @@ class BarChart(ctx: Context, private val scores: List<DayScore>, private val dar
                 }
             }
         }
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!isClickable || scores.isEmpty()) return super.onTouchEvent(event)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> return true
+            MotionEvent.ACTION_UP -> {
+                val left = dp(10f)
+                val right = width - dp(10f)
+                val chartWidth = right - left
+                if (chartWidth > 0f && event.x in left..right) {
+                    val slot = chartWidth / scores.size
+                    if (slot > 0f) {
+                        val index = ((event.x - left) / slot).toInt()
+                            .coerceIn(0, scores.lastIndex)
+                        performClick()
+                        onDaySelected?.invoke(scores[index])
+                    }
+                }
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> return true
+        }
+        return true
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
     }
 }

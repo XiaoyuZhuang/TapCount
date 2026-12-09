@@ -152,4 +152,20 @@
     <string name="ui_project_library">Your projects</string>
     <string name="ui_activity_empty">Complete one small action and it will appear here</string>
     <string name="ui_settings_subtitle">Make TapCount feel right for you</string>
+
+    <string name="history_subtitle">Explore your progress and activity day by day</string>
+    <string name="recent_90">90 days</string>
+    <string name="history_choose_date">Choose date</string>
+    <string name="history_average">Daily average</string>
+    <string name="history_per_day">Across selected period</string>
+    <string name="history_best_day">Best day</string>
+    <string name="history_best_day_hint">In selected period</string>
+    <string name="history_tap_chart">Tap a bar to view details</string>
+    <string name="history_all_days">All days</string>
+    <string name="history_active_only">Active days</string>
+    <string name="history_empty">No records in this period</string>
+    <string name="history_no_active_days">No recorded progress in this period</string>
+    <string name="history_open_day">View activity for %1$s</string>
+    <string name="history_day_total">Points recorded: %1$d</string>
+    <string name="history_load_failed">Could not load history. Please try again.</string>
 </resources>
